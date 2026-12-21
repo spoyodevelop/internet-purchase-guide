@@ -1,0 +1,373 @@
+'use strict';
+
+// ── 연습용 상품과 쇼핑몰 (이름·주소는 본인 것을 직접 넣는다) ──────
+const PRICE = '29,900원';
+const MEMOS = ['문 앞에 놓아주세요', '경비실에 맡겨주세요', '배송 전에 전화해주세요'];
+const BANKS = ['하나은행', 'KB국민은행', '신한은행', '우리은행', 'NH농협은행', 'IBK기업은행', '카카오뱅크', '토스뱅크', '케이뱅크', '우체국',
+  '새마을금고', '신협', '수협은행', 'SC제일은행', '한국씨티은행', 'KDB산업은행', 'iM뱅크', '부산은행', '경남은행', '광주은행', '전북은행', '제주은행'];
+const ROUNDS = {
+  1: { shop: '첫걸음 홈쇼핑', holder: '첫걸음 홈쇼핑', wait: '입금 대기중', paid: '결제 완료', title: '기본 주문서', desc: '배송지를 따로 넣는 화면이에요' },
+};
+
+// 실제 계좌처럼 보이지만, 누군가의 진짜 계좌와 겹치지 않도록 일부러 17자리로 길게 만들었다.
+// 줄이거나 실제 자릿수에 맞추지 말 것.
+const ACCOUNTS = { 1: '620-910284-7315-6042' };
+const orderNo = () => {
+  const d = new Date();
+  return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}-${{ 1: '0048217' }[S.round]}`;
+};
+
+// ── 상태 ───────────────────────────────────────────
+const app = document.getElementById('app');
+const dlg = document.getElementById('dlg');
+let S = { screen: 'home', round: 0, d: {}, pos: {}, bad: {} };
+let run = null;
+let member = ''; // 실제 앱은 주문자 이름이 미리 채워져 있다. 화면을 닫으면 사라진다.
+
+const esc = (v = '') => String(v).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const filled = k => !!(S.d[k] || '').trim();
+
+// ── 기록: 입력한 내용은 남기지 않고, 막힌 곳과 횟수만 이 기기에 저장 ──
+function readRuns() {
+  try { return JSON.parse(localStorage.getItem('runs')) || []; } catch { return []; }
+}
+function saveRun() {
+  if (!run) return;
+  try {
+    localStorage.setItem('runs', JSON.stringify([...readRuns().filter(r => r.start !== run.start), run].slice(-30)));
+  } catch { /* 저장이 막혀 있어도 연습은 계속된다 */ }
+}
+function count(kind, key) {
+  if (!run) return;
+  run[kind][key] = (run[kind][key] || 0) + 1;
+  saveRun();
+}
+
+// ── 단계: 안내, 오류, 힌트가 모두 이 목록 하나를 쓴다 ──────────
+const STEPS = {
+  saved: { name: '배송지', ok: () => S.d.saved, msg: () => `받을 주소가 아직 없어요. ‘${S.round === 1 ? '배송지 변경' : '변경'}’을 누르면 주소를 넣을 수 있어요.` },
+  orderer: { name: '주문자', ok: () => filled('orderer'), msg: () => '주문자 이름이 비어 있어요. 본인 이름을 적어주세요.' },
+  name: { name: '받는 분', ok: () => filled('name'), msg: () => '받는 분 이름이 비어 있어요. 본인 이름을 적어주세요.' },
+  phone: { name: '휴대폰 번호', ok: () => filled('phone'), msg: () => '휴대폰 번호가 비어 있어요. 본인 번호를 적어주세요.' },
+  road: { name: '주소 찾기', ok: () => filled('road'), msg: () => `‘${S.round === 2 ? '우편번호' : '주소 찾기'}’를 눌러 우리 집 주소를 찾아주세요.` },
+  detail: { name: '상세주소', ok: () => filled('detail'), msg: () => '상세주소가 비어 있어요. 몇 동 몇 호인지 적어주세요. 단독주택이면 ‘1층’처럼 적어도 돼요.' },
+  memo: { name: '배송 메시지', ok: () => filled('memo'), msg: () => '배송 메시지를 눌러 하나만 골라주세요. 아무거나 괜찮아요.' },
+  pay: { name: '결제수단', ok: () => S.d.pay === 'bank', msg: () => S.d.pay ? '지금은 다른 결제수단이 골라져 있어요. ‘무통장입금’을 눌러주세요.' : '결제수단에서 ‘무통장입금’을 눌러주세요.' },
+  bank: { name: '입금은행', ok: () => filled('bank'), msg: () => '입금할 은행이 비어 있어요. 평소 쓰시는 은행을 골라주세요.' },
+  sender: { name: '입금자명', ok: () => filled('sender'), msg: () => '입금자명이 비어 있어요. 돈을 보내는 사람 이름, 그러니까 본인 이름을 적어주세요.' },
+  agree: { name: '구매 동의', ok: () => S.d.agree, msg: () => '주문 내용에 동의한다는 네모 칸을 눌러주세요.' },
+};
+const FLOW = {
+  1: { order: ['saved', 'memo', 'pay', 'bank', 'sender', 'agree'], addr: ['name', 'phone', 'road', 'detail'] },
+};
+// 결제하기나 저장을 눌렀을 때 비어 있던 칸만 표시한다. 채우면 바로 사라진다.
+const isBad = k => !!S.bad[S.screen]?.includes(k) && !STEPS[k].ok();
+const nextStep = () => (FLOW[S.round]?.[S.screen] || []).find(k => !STEPS[k].ok());
+
+function guideText() {
+  const k = nextStep();
+  if (k) return STEPS[k].msg();
+  return {
+    order: '다 적었어요. 맨 아래 ‘결제하기’를 눌러주세요.',
+    addr: '다 적었어요. 맨 아래 ‘저장’을 눌러주세요.',
+    list: !S.d.saved0 ? `‘${S.round === 1 ? '배송지 추가' : '신규 배송지 추가'}’를 눌러주세요.` : S.round === 1 && S.d.picked ? '맨 아래 ‘선택 완료’를 눌러주세요.' : '방금 넣은 주소를 눌러주세요.',
+    search: '우리 집 도로 이름과 번호를 적어 찾고, 맞는 주소를 눌러주세요.',
+    complete: '주문은 됐지만 돈은 아직 안 냈어요. ‘입금하러 가기’를 눌러주세요.',
+    bank: '받는 곳과 금액을 확인하고 ‘보내기’를 눌러주세요.',
+    history: S.paid ? '입금이 확인됐어요. ‘연습 마치기’를 눌러주세요.' : '확인에 시간이 걸려요. 다시 보내지 말고 ‘주문내역 다시 보기’를 눌러주세요.',
+  }[S.screen] || '';
+}
+
+// ── 화면 조각 ─────────────────────────────────────────
+const field = (k, label, inner, tag = 'label') => `
+  <div class="field ${isBad(k) ? 'bad' : ''}" data-field="${k}">
+    ${label ? (tag === 'label' ? `<label for="${k}">${label}</label>` : `<span class="lab">${label}</span>`) : ''}
+    ${inner}<p class="err" role="alert">${isBad(k) ? STEPS[k].msg() : ''}</p>
+  </div>`;
+const text = (k, ph, type = 'text') => `<input id="${k}" data-f="${k}" type="${type}" value="${esc(S.d[k])}" placeholder="${ph}" autocomplete="off">`;
+const pick = (k, ph) => `<button type="button" class="pick" id="${k}" data-act="open" data-k="${k}">${esc(S.d[k] || ph)}</button>`;
+const radio = (v, label, extra = '') => `<label class="radio"><input type="radio" id="pay-${v}" name="pay" value="${v}" ${S.d.pay === v ? 'checked' : ''}><span>${label} ${extra}</span></label>`;
+const opt = (k, label, type = 'checkbox', v = '') => `<label class="opt"><input type="${type}" data-o="${k}" ${type === 'radio' ? `name="${k}" value="${v}" ${S.d[k] === v ? 'checked' : ''}` : S.d[k] ? 'checked' : ''}><span>${label}</span></label>`;
+const line = (a, b) => `<div class="row"><span>${a}</span><span>${b}</span></div>`;
+const req = '<i class="req">*</i>';
+const THUMB = '<svg class="thumb" viewBox="0 0 72 72" aria-hidden="true"><rect width="72" height="72" fill="#efe9dc"/><path d="M12 20l40-6 8 40-40 7z" fill="#0f2119"/><path d="M15 24l38-5M17 32l38-5M18 40l38-5M20 48l38-5" stroke="#2c4a3a" stroke-width="2"/><rect x="24" y="27" width="24" height="17" rx="2" fill="#c8352b"/><text x="36" y="40" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">김</text></svg>';
+const product = (price, tag = '') => `<div class="product">${THUMB}<div><p>${tag}지주식 곱창돌김 100매(10매X10봉)</p>${price}</div></div>`;
+const bankFields = () => S.d.pay === 'bank'
+  ? field('bank', '입금은행', pick('bank', '은행을 선택하세요'), 'span') + field('sender', '입금자명', text('sender', '돈을 보내는 사람 이름')) : '';
+const agree = label => field('agree', '', `<label class="opt"><input type="checkbox" id="agree" ${S.d.agree ? 'checked' : ''}><span>${label}</span></label>`);
+const head = t => `<header class="shop-head"><button data-act="back" aria-label="뒤로 가기">←</button><h1 tabindex="-1">${t}</h1></header>`;
+const X = '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M4 4l16 16M20 4L4 20" stroke="currentColor" stroke-width="2"/></svg>';
+// 실제 앱처럼 주문서 위로 올라오는 창. 뒤의 주문서는 누를 수 없다.
+const sheet = (title, body, foot) => `${bar()}<div inert>${ORDER[S.round]()}</div>
+  <div class="shade"><section class="sheet" role="dialog" aria-label="${title}">
+    <header><h1 tabindex="-1">${title}</h1><button data-act="back" aria-label="닫기">${X}</button></header>
+    <div class="sheet-body">${body}</div><footer>${foot}</footer></section></div>`;
+const root = () => app.querySelector('.sheet') || app;
+const cta = (act, label, before = '') => `<div class="cta">${before}<button class="primary" data-act="${act}">${label}</button></div>`;
+const addrFields = () =>
+  field('name', `받으시는 분 ${req}`, text('name', '받으시는 분 이름을 적어주세요.')) +
+  field('phone', `휴대폰번호 ${req}`, text('phone', '[-] 없이 숫자만 입력', 'tel')) +
+  field('road', `주소 ${req}`, `<div class="split"><button type="button" class="box" id="road" data-act="search">${esc(S.d.road || '주소를 검색해주세요.')}</button><button type="button" data-act="search">우편번호</button></div>`, 'span') +
+  field('detail', '', text('detail', '상세 주소를 입력하세요.').replace('<input', '<input aria-label="상세 주소"'));
+const addrCard = () => `<span><b>${esc(S.d.name)}</b> ${S.d.base ? `<span class="badge">${S.round === 1 ? '기본 배송지' : '기본배송지'}</span>` : ''}</span>${S.round === 1
+  ? `<span>${esc(S.d.phone)}</span><span>${esc(S.d.road)} ${esc(S.d.detail)}</span>`
+  : `<span>${esc(S.d.road)} ${esc(S.d.detail)}${S.d.zip && S.d.zip !== S.d.road ? ` (${esc(S.d.zip)})` : ''}</span><span class="sub">${esc(S.d.phone)}</span>`}`;
+
+const bar = () => `<aside class="bar" aria-label="연습 안내"><b>연습 ${S.round} / 3</b><button data-act="hint">막혔어요</button></aside>`;
+
+// ── 주문서 3종 ────────────────────────────────────────
+const ORDER = {
+  // NS홈쇼핑 주문서 구조
+  1: () => `${head('주문·결제')}<main class="shop">
+    <section class="sec">${field('saved', '', `<div class="row"><h2>배송지</h2><button class="small" data-act="list">배송지 변경</button></div>
+      ${S.d.saved ? `<div class="addr-text">${addrCard()}</div>` : '<p class="sub">등록된 배송지가 없습니다.</p>'}`)}
+      ${field('memo', '', pick('memo', '배송 요청사항 선택'))}</section>
+    <section class="sec"><h2>주문 상품<span class="thin">(1건)</span></h2>${product(`<p><b>${PRICE}</b> <span class="sub">1개</span></p>`)}</section>
+    <section class="sec"><div class="row"><h2>할인</h2><b class="red">0원</b></div></section>
+    <section class="sec"><div class="row"><h2>적립금·상품권</h2><button class="small" data-act="none" data-k="등록할 상품권이 없으면 지나가도 괜찮아요.">상품권 등록</button></div></section>
+    <section class="sec"><h2>결제 수단</h2>${field('pay', '', `<div class="pays">${radio('naver', '네이버페이')}${radio('kakao', '카카오페이')}${radio('card', '신용카드')}${radio('bank', '무통장입금')}</div>`)}${bankFields()}
+      ${opt('keep', '선택한 결제 수단을 다음에도 사용')}${opt('receipt', '현금영수증 신청')}</section>
+    <section class="sec"><div class="row"><h2>최종 결제 금액</h2><span class="total">${PRICE}</span></div></section>
+    ${cta('order', `${PRICE} 결제하기`, agree('(필수) 주문내역 확인 및 동의'))}</main>`,
+};
+
+// ── 나머지 화면 ───────────────────────────────────────
+const SCREENS = {
+  home() {
+    const done = new Set(readRuns().filter(r => r.end).map(r => r.round));
+    return `<main class="pad"><div><h1 tabindex="-1">홈쇼핑 주문 연습</h1><p class="sub">같은 물건을 <b>무통장입금</b>으로 세 번 주문해 보세요.</p></div>
+      <p class="warn">진짜 주문이 아니에요. 돈이 나가지 않으니 마음껏 눌러보세요.</p>
+      <p>이름과 주소는 본인 것을 넣어보세요. 저장하지 않고, 쇼핑몰에 보내지도 않아요.</p>
+      <ol class="rounds">${[1].map(n => `<li><button data-act="start" data-k="${n}"><b>${n}. ${ROUNDS[n].title}</b><span class="sub">${done.has(n) ? '해봤어요. 또 해도 좋아요' : ROUNDS[n].desc}</span></button></li>`).join('')}</ol>
+      <button class="link" data-act="log">연습 기록 보기</button></main>`;
+  },
+  order: () => bar() + ORDER[S.round](),
+  addr: () => sheet(S.round === 3 ? '신규 배송지 추가' : '배송지 추가',
+    `<div class="sheet-pad">${addrFields()}<div class="right">${opt('base', '기본 배송지로 설정')}</div>${S.round === 3 ? field('memo', '', pick('memo', '배송메시지를 선택해주세요.')) : ''}</div>`,
+    '<button class="primary" data-act="save">저장</button>'),
+  list: () => S.round === 1
+    ? sheet('배송지 선택', `<p class="sheet-info">배송지는 최대 30개까지 등록 가능합니다.</p><div class="sheet-pad">
+        <button class="wide add" data-act="addr" ${S.d.saved0 ? '' : 'data-target'}>+ 배송지 추가</button>
+        ${S.d.saved0 ? `<button class="addr card ${S.d.picked ? 'on' : ''}" data-act="mark" aria-pressed="${!!S.d.picked}" ${S.d.picked ? '' : 'data-target'}><span class="dot"></span><span class="addr-text">${addrCard()}</span></button>` : ''}</div>`,
+      '<button class="primary" data-act="choose">선택 완료</button>')
+    : sheet('배송지목록', `<div class="sheet-pad">${S.d.saved0 ? `<div class="addr listed" data-target><button data-act="choose">${addrCard()}</button><button class="small end" data-act="addr">수정</button></div>` : '<p class="sub">등록된 배송지가 없습니다.</p>'}</div>`,
+      `<button class="wide add" data-act="addr" ${S.d.saved0 ? '' : 'data-target'}>신규 배송지 추가</button>`),
+  search: () => `${bar()}${head('주소 찾기')}<main><div id="post"><p class="pad">주소 찾기를 여는 중이에요.</p></div></main>`,
+  complete() {
+    const r = ROUNDS[S.round];
+    return `${bar()}<main class="pad"><div><p class="sub">${r.shop}</p><h1 tabindex="-1">주문이 접수됐어요</h1></div>
+      <p class="warn">아직 돈은 내지 않았어요. 아래 계좌로 보내야 주문이 끝나요.</p>
+      <dl class="info"><dt>입금할 금액</dt><dd>${PRICE}</dd><dt>은행</dt><dd>${esc(S.d.bank)}</dd><dt>계좌번호</dt><dd><span class="acct">${ACCOUNTS[S.round]}</span></dd><dt>예금주</dt><dd>${r.holder}</dd><dt>입금기한</dt><dd>내일 밤 11시 59분</dd><dt>주문번호</dt><dd>${orderNo()}</dd></dl>
+      <p class="sub">연습용 계좌예요. 진짜 은행 앱에서는 보내지 마세요.</p>
+      ${S.round === 3 ? '<p class="sub">예금주는 쇼핑 앱 이름과 다르게 회사 이름으로 나올 때가 있어요.</p>' : ''}
+      <button class="primary" data-act="go" data-k="bank">입금하러 가기</button></main>`;
+  },
+  bank: () => `${bar()}<main class="pad"><div><p class="sub">연습용 은행 화면</p><h1 tabindex="-1">이 계좌로 보낼까요?</h1></div>
+      <dl class="info"><dt>받는 곳</dt><dd>${ROUNDS[S.round].holder}</dd><dt>계좌번호</dt><dd>${esc(S.d.bank)}<br><span class="acct">${ACCOUNTS[S.round]}</span></dd><dt>보내는 사람</dt><dd>${esc(S.d.sender)}</dd><dt>금액</dt><dd>${PRICE}</dd></dl>
+      <p>실제로는 쓰시는 은행 앱이나 은행에서 보내요. 금액은 1원도 다르지 않게 보내야 해요.</p>
+      <button class="primary" data-act="send">${PRICE} 보내기 (연습)</button></main>`,
+  history() {
+    const r = ROUNDS[S.round];
+    return `${bar()}${head('주문내역')}<main class="pad"><div><p class="sub">주문번호 ${orderNo()}</p><p class="status" role="status">${S.paid ? r.paid : r.wait}</p></div>${product(`<p><b>${PRICE}</b></p>`)}
+      ${S.paid ? `<p class="warn">‘${r.wait}’이 ‘${r.paid}’로 바뀌었어요. 이제 물건을 기다리면 돼요.</p><button class="primary" data-act="finish">연습 마치기</button>`
+        : `<p class="warn">돈은 잘 보냈어요. 쇼핑몰이 확인하는 데 10분에서 30분쯤 걸려요. 돈을 다시 보내지 마세요.</p><button class="primary" data-act="refresh">30분 뒤라고 치고, 주문내역 다시 보기</button>`}</main>`;
+  },
+  finish: () => `<main class="pad"><div><p class="sub">연습 ${S.round} / 3</p><h1 tabindex="-1">주문부터 입금 확인까지 끝냈어요</h1></div>
+      <p>어느 앱이든 순서는 같아요.</p>
+      <ol><li>받을 주소 넣기</li><li>무통장입금 고르기</li><li>결제하기 누르기</li><li>계좌로 돈 보내기</li><li>주문내역에서 확인하기</li></ol>
+      ${S.round < 1 ? `<button class="primary" data-act="start" data-k="${S.round + 1}">다음 연습 하기</button>` : '<p class="warn">세 번째 연습까지 했어요. 이제 진짜 앱에서도 이 순서를 찾아보세요.</p>'}
+      <button class="wide" data-act="start" data-k="${S.round}">한 번 더 하기</button><button class="link" data-act="home">처음으로</button></main>`,
+  log() {
+    const list = o => Object.entries(o).map(([k, n]) => `${STEPS[k]?.name || { card: '카드 할인', easy: '간편결제', point: '포인트', gift: '기프트카드', coupon: '할인/쿠폰', list: '배송지목록', complete: '주문 완료', bank: '입금 화면', history: '주문내역', order: '결제하기 버튼', addr: '저장 버튼' }[k] || k} ${n}번`).join(', ') || '없음';
+    const names = { order: '주문서', addr: '배송지 입력', list: '배송지목록', search: '주소 찾기', complete: '주문 완료', bank: '입금 화면', history: '주문내역' };
+    const rows = readRuns().reverse();
+    return `<main class="pad"><div><h1 tabindex="-1">연습 기록</h1><p class="sub">이 기기에만 저장돼요. 적으신 이름과 주소는 남기지 않아요.</p></div>
+      ${rows.map(r => `<section class="log"><b>${Number(r.round)}번 연습 · ${r.end ? `${Math.max(1, Math.round((r.end - r.start) / 60000))}분 걸림` : `${names[r.last] || '시작'}에서 멈춤`}</b>
+        <span class="sub">${new Date(r.start).toLocaleString('ko-KR')}</span><span>빠뜨리거나 틀린 곳: ${list(r.errors)}</span><span>‘막혔어요’ 누른 곳: ${list(r.hints)}</span>${r.round === 3 ? `<span>누른 광고·할인: ${list(r.promos)}</span>` : ''}</section>`).join('') || '<p>아직 기록이 없어요.</p>'}
+      <button class="primary" data-act="home">처음으로</button></main>`;
+  },
+};
+
+// ── 그리기와 이동 ─────────────────────────────────────
+const target = () => {
+  const k = nextStep();
+  return k ? root().querySelector(`[data-field="${k}"]`)
+    : root().querySelector('[data-target]') || root().querySelector('.cta button, .primary');
+};
+function render(keep = true) {
+  const y = scrollY, id = document.activeElement?.id, top = app.querySelector('.sheet-body')?.scrollTop;
+  document.body.dataset.round = ['home', 'log'].includes(S.screen) ? 0 : S.round;
+  app.innerHTML = SCREENS[S.screen]();
+  document.body.classList.toggle('locked', !!app.querySelector('.sheet'));
+  if (keep) {
+    scrollTo(0, y);
+    if (top) app.querySelector('.sheet-body').scrollTop = top;
+    if (id) document.getElementById(id)?.focus({ preventScroll: true });
+  }
+}
+function show(s) {
+  // 뒤로 가기로 이미 끝낸 단계에 돌아가 두 번 주문하는 일을 막는다
+  if (!S.round && !['home', 'log'].includes(s)) s = 'home';
+  if (S.sent && !['home', 'log', 'finish'].includes(s)) s = 'history';
+  else if (S.ordered && ['order', 'addr', 'list', 'search'].includes(s)) s = 'complete';
+  S.pos[S.screen] = scrollY;
+  S.screen = s;
+  if (run && !run.end) { run.last = s; saveRun(); }
+  render(false);
+  scrollTo(0, S.pos[app.querySelector('.sheet') ? 'order' : s] || 0);
+  root().querySelector('h1')?.focus({ preventScroll: true });
+}
+// 지나온 화면은 앱이 직접 기억한다. 카카오 주소 검색창이 브라우저 방문 기록을
+// 추가로 쌓기 때문에 history.back()으로는 앞 화면에 정확히 돌아갈 수 없다.
+let trail = [];
+function go(s) {
+  S.pos[s] = 0;
+  trail.push(S.screen);
+  history.pushState(null, '');
+  show(s);
+}
+const back = () => show(trail.pop() || 'home');
+function submit() {
+  const missing = FLOW[S.round][S.screen].filter(k => !STEPS[k].ok());
+  if (!missing.length) return true;
+  S.bad[S.screen] = missing;
+  missing.forEach(k => count('errors', k));
+  render();
+  root().querySelector('.field.bad')?.scrollIntoView({ block: 'center' });
+  return false;
+}
+function openPicker(title, list, k) {
+  dlg.className = 'picker';
+  dlg.innerHTML = `<header><h2 id="dlg-title">${title}</h2><button data-act="close" aria-label="닫기">${X}</button></header>
+    <div class="opts">${list.map(v => `<button data-act="pick" data-k="${k}" data-v="${v}" aria-pressed="${S.d[k] === v}"><span class="dot"></span>${v}</button>`).join('')}</div>`;
+  dlg.showModal();
+}
+function openDialog(title, body, close = '돌아가기') {
+  dlg.className = '';
+  dlg.innerHTML = `<h2 id="dlg-title">${title}</h2>${body}<button class="wide" data-act="close">${close}</button>`;
+  dlg.showModal();
+}
+
+// ── 주소 찾기: 실제 쇼핑몰에서 널리 쓰는 카카오 우편번호 서비스 ─────
+let postcode;
+const loadPostcode = () => postcode ||= new Promise((ok, no) => {
+  const el = document.createElement('script');
+  el.src = 'https://t1.kakaocdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js';
+  el.onload = () => (window.kakao?.Postcode || window.daum?.Postcode) ? ok(window.kakao?.Postcode || window.daum.Postcode) : no();
+  el.onerror = no;
+  document.head.append(el);
+});
+function setRoad(v, zip = '') {
+  S.d.road = v;
+  S.d.zip = zip || v;
+  back();
+}
+async function openPostcode() {
+  try {
+    const Postcode = await loadPostcode();
+    const box = document.getElementById('post');
+    if (!box) return;
+    box.innerHTML = '';
+    new Postcode({
+      width: '100%', height: '100%',
+      oncomplete: a => setRoad(a.userSelectedType === 'J' ? a.jibunAddress : a.roadAddress, a.zonecode),
+    }).embed(box, { autoClose: false });
+  } catch {
+    postcode = null;
+    const box = document.getElementById('post');
+    if (box) box.innerHTML = '<form class="sec field"><label for="q">주소 찾기가 안 열려요. 주소를 직접 적어주세요.</label><input type="text" id="q" autocomplete="off"><p class="err" role="alert"></p><button class="primary">이 주소로 하기</button></form>';
+  }
+}
+
+const ACT = {
+  home() { S = { screen: S.screen, round: 0, d: {}, pos: {}, bad: {} }; run = null; trail = []; show('home'); },
+  log() { go('log'); },
+  start(n) {
+    const round = Number(n);
+    S = { screen: S.screen, round, d: { 1: {} }[round], pos: {}, bad: {} };
+    run = { round, start: Date.now(), end: null, last: 'order', errors: {}, hints: {}, promos: {} };
+    go('order');
+    trail = ['home'];
+  },
+  go(k) { go(k); },
+  back() { back(); },
+  hint() {
+    count('hints', nextStep() || S.screen);
+    openDialog('이렇게 해보세요', `<p>${guideText()}</p>`, '알겠어요');
+    dlg.addEventListener('close', () => {
+      const t = target();
+      t?.scrollIntoView({ block: 'center' });
+      t?.classList.add('hl');
+      setTimeout(() => t?.classList.remove('hl'), 4000);
+    }, { once: true });
+  },
+  close() { dlg.close(); },
+  open(k) {
+    if (k === 'memo') openPicker('배송 요청사항 선택', MEMOS, k);
+    else openPicker('입금은행 선택', BANKS, k);
+  },
+  pick(k, el) { S.d[k] = el.dataset.v; dlg.close(); render(); },
+  none(k) { openDialog(k, ''); },
+  addr() { go('addr'); },
+  list() { go('list'); },
+  search() { go('search'); openPostcode(); },
+  save() {
+    if (!submit()) return;
+    S.d.saved0 = true;
+    back();
+  },
+  mark() { S.d.picked = true; render(); },
+  choose() {
+    if (!S.d.saved0) return openDialog('배송지를 먼저 추가해주세요.', '', '확인');
+    if (S.round === 1 && !S.d.picked) return openDialog('배송지를 선택해주세요.', '<p>방금 넣은 주소를 눌러주세요.</p>', '확인');
+    S.d.saved = true;
+    back();
+  },
+  order() {
+    if (!submit()) return;
+    S.ordered = true;
+    go('complete');
+  },
+  send() { S.sent = true; go('history'); },
+  refresh() { S.paid = true; render(false); scrollTo(0, 0); },
+  finish() { run.end = Date.now(); saveRun(); go('finish'); },
+};
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]');
+  if (b) ACT[b.dataset.act](b.dataset.k, b);
+});
+app.addEventListener('input', e => {
+  const k = e.target.dataset.f;
+  if (!k) return;
+  S.d[k] = e.target.value;
+  if (k === 'name') member = e.target.value;
+  if (STEPS[k]?.ok()) {
+    const box = e.target.closest('.field');
+    box.classList.remove('bad');
+    box.querySelector('.err').textContent = '';
+  }
+});
+app.addEventListener('change', e => {
+  if (e.target.name === 'pay') S.d.pay = e.target.value;
+  else if (e.target.id === 'agree') S.d.agree = e.target.checked;
+  else {
+    const o = e.target.dataset.o;
+    if (o) S.d[o] = e.target.type === 'radio' ? e.target.value : e.target.checked;
+    return;
+  }
+  render();
+});
+app.addEventListener('submit', e => {
+  e.preventDefault();
+  const v = document.getElementById('q').value.trim();
+  if (v) setRoad(v);
+  else app.querySelector('.err').textContent = '주소가 비어 있어요. 우리 집 주소를 적어주세요.';
+});
+addEventListener('popstate', () => {
+  if (dlg.open) { dlg.close(); history.pushState(null, ''); return; }
+  if (trail.length) back();
+});
+
+history.scrollRestoration = 'manual';
+render(false);

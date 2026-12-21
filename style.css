@@ -1,0 +1,128 @@
+:root{--main:#1f6b4f;--soft:#e8f3ee;--ink:#1b1d1c;--sub:#565c59;--line:#cfd5d2;--bad:#b3261e;--fs:19px;--r:12px}
+body[data-round="1"]{--main:#1559b7;--soft:#e9f1fc}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:#eef0ef;color:var(--ink);font:var(--fs)/1.5 -apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+#app{max-width:480px;min-height:100vh;min-height:100dvh;margin:auto;background:#fff;position:relative}
+h1,h2,h3,p{margin:0}
+h1{font-size:1.5em;line-height:1.35}
+h2{font-size:1.15em}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;background:#fff;border:1px solid var(--line);border-radius:var(--r);min-height:48px;padding:8px 14px}
+:focus-visible{outline:3px solid #f2a100;outline-offset:2px}
+.primary{background:var(--main);border-color:var(--main);color:#fff;font-weight:700;width:100%;min-height:60px;font-size:1.05em}
+.wide{width:100%}
+.sub{color:var(--sub)}
+.pad{padding:24px 20px 40px;display:grid;gap:20px}
+
+/* 연습 안내줄: 쇼핑몰 화면과 구분되도록 항상 같은 모양 */
+.bar{position:sticky;top:0;z-index:5;background:#23302b;color:#fff;padding:8px 14px;font-size:17px;display:flex;align-items:center;justify-content:space-between}
+.bar button{background:transparent;border-color:#8fa39a;color:#fff;min-height:44px;padding:4px 14px;border-radius:8px}
+
+.shop-head{display:flex;align-items:center;border-bottom:1px solid var(--line);min-height:56px}
+.shop-head h1{font-size:1.1em;flex:1;text-align:center;padding-right:64px}
+.shop-head button{border:0;width:64px}
+.sec{padding:22px 18px;border-bottom:8px solid #f1f3f2;display:grid;gap:20px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.product{display:flex;gap:14px;align-items:center}
+.thumb{width:72px;height:72px;flex:none;border-radius:var(--r);background:#22352b;display:grid;place-items:center;color:#cfe3d7;font-weight:700}
+.price{font-weight:800}
+.total{font-size:1.25em;font-weight:800;color:var(--main);white-space:nowrap}
+
+.field{display:grid;gap:6px;border-radius:var(--r);scroll-margin:170px 0 130px}
+.field>label,.lab{font-weight:700}
+.field input[type=text],.field input[type=tel]{width:100%;min-height:54px;border:1px solid #8b9490;border-radius:var(--r);padding:8px 14px;background:#fff}
+.pick{width:100%;min-height:54px;text-align:left;border-color:#8b9490;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.pick::after{content:"▾"}
+.split{display:flex;gap:8px}.split>:first-child{flex:1;min-width:0}
+.split>button:last-child:not(:first-child){border-color:var(--main);color:var(--main);font-weight:700;white-space:nowrap}
+.err{color:var(--bad);font-weight:700}
+.err:empty{display:none}
+.field.bad{outline:3px solid var(--bad);outline-offset:4px}
+.hl{outline:4px solid #f2a100!important;outline-offset:5px}
+.radio,.check{display:flex;align-items:center;gap:12px;min-height:54px;padding:8px 14px;border:1px solid var(--line);border-radius:var(--r);cursor:pointer}
+.radio input,.check input{width:24px;height:24px;flex:none;accent-color:var(--main);margin:0}
+.radio:has(:checked){border:2px solid var(--main);background:var(--soft)}
+.pays{display:grid;gap:10px}
+.addr{border:1px solid var(--line);border-radius:var(--r);padding:16px;display:grid;gap:4px}
+.cta{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--line);padding:12px 18px calc(12px + env(safe-area-inset-bottom));display:grid;gap:8px;z-index:4}
+
+.small{min-height:44px;padding:4px 14px}
+.tag{color:var(--main);font-size:.85em;font-weight:700}
+
+.info{display:grid;grid-template-columns:auto 1fr;gap:10px 16px;margin:0;padding:18px;border-radius:12px;background:var(--soft)}
+.info dt{color:var(--sub)}.info dd{margin:0;font-weight:700;text-align:right}
+.status{font-size:1.5em;font-weight:800;color:var(--main)}
+.warn{padding:16px;border-radius:12px;background:#fff5d9;font-weight:700}
+.rounds{display:grid;gap:12px;padding:0;margin:0;list-style:none}
+.rounds button{width:100%;text-align:left;padding:16px;display:grid;gap:2px;min-height:84px}
+.rounds b{font-size:1.1em}
+.link{border:0;text-decoration:underline;color:var(--sub);justify-self:center}
+
+dialog{border:0;border-radius:18px;padding:22px;width:min(440px,calc(100vw - 28px));max-height:85vh;overflow:auto;color:var(--ink);font-size:19px}
+dialog[open]{display:grid;gap:16px}
+dialog::backdrop{background:#000a}
+.opts{display:grid;gap:10px}.opts button{text-align:left;min-height:58px}
+.log{border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:4px;font-size:17px}
+
+#post{height:calc(100dvh - 160px);min-height:460px}
+
+/* 실제 주문서에서 가져온 모양 */
+::placeholder{color:#6b716e;opacity:1}
+.req,.red{color:#d42020;font-style:normal}
+.thin{font-weight:400}
+.badge{font-size:.8em;color:#1465d8;border:1px solid #8bb8f3;border-radius:99px;padding:1px 9px;white-space:nowrap}
+.addr-text{display:grid;gap:3px;min-width:0}
+.addr{text-align:left;width:100%}.addr.on{border:1.5px solid #1b1d1c}
+.row.top{align-items:flex-start}.row .small{flex:none}
+.end{justify-self:end}.right{display:flex;justify-content:flex-end}
+.opt{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
+.opt input{width:24px;height:24px;flex:none;margin:0;accent-color:var(--main)}
+.opts-row{display:flex;gap:22px;flex-wrap:wrap}
+.box{display:flex;align-items:center;min-height:54px;border:1px solid #8b9490;border-radius:var(--r);padding:8px 14px;text-align:left;width:100%}
+.tel{display:grid;grid-template-columns:84px 1fr;gap:8px}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr)}
+.tabs button{border-radius:0;padding:4px;margin-left:-1px;color:var(--sub)}
+.tabs button[aria-pressed=true]{border:2px solid #1b1d1c;font-weight:700;color:var(--ink);position:relative}
+.notes{margin:0;padding-left:20px;font-size:.85em;color:var(--sub)}
+.foot{font-size:.85em;color:var(--sub);text-align:center}
+.foot button{border:0;background:none;text-decoration:underline;padding:4px;min-height:44px}
+.fold{width:100%;border:0;padding:0;text-align:left;font-weight:700;font-size:1.1em;display:flex;align-items:center;gap:6px}
+.fold::after{content:"▾";margin-left:auto}
+.fold.plain{font-weight:400;font-size:1em}
+.rule{border-top:1px solid #e4e4e8;padding-top:10px}
+.rule:empty{padding:0}
+.split.plain input{border:1px solid #c9cad1;border-radius:var(--r);min-height:48px;padding:6px 12px;width:100%}
+.split.plain>button:last-child{border:0!important;color:var(--ink)!important;font-weight:400!important}
+
+/* 짧은 화면에서도 버튼은 맨 아래에 */
+#app{display:flex;flex-direction:column}
+main{flex:1}
+main:not(.shop):not(.pad){display:flex;flex-direction:column}
+main:not(.shop):not(.pad) .cta{margin-top:auto}
+.pad{align-content:start}
+
+/* 주문서 위로 올라오는 창 */
+.locked{overflow:hidden}
+.shade{position:fixed;inset:60px 0 0;z-index:6;background:#000a;display:flex;justify-content:center;padding:10px 3px 8px}
+.sheet{width:100%;max-width:474px;background:#fff;border-radius:22px;display:flex;flex-direction:column;overflow:hidden}
+.sheet header,.picker header{position:relative;display:grid;place-items:center;min-height:58px;flex:none}
+.sheet h1{font-size:1.15em}
+.sheet header button,.picker header button{position:absolute;right:6px;top:5px;border:0;width:48px;padding:0;display:grid;place-items:center;background:none}
+.sheet-body{flex:1;overflow-y:auto}
+.sheet-info{background:#f7f7f7;color:var(--sub);padding:12px 18px;font-size:.9em}
+.sheet-info::before{content:"ⓘ ";font-size:1.15em}
+.sheet-pad{padding:18px;display:grid;gap:18px}
+.sheet footer{flex:none;padding:12px 18px calc(16px + env(safe-area-inset-bottom))}
+.add{min-height:56px;font-weight:600}
+body[data-round="1"] .sheet .primary{background:#111;border-color:#111}
+.card{grid-template-columns:auto 1fr;align-items:center;gap:16px}
+.dot{width:22px;height:22px;border-radius:50%;border:2px solid #a9afac;flex:none;background:#fff}
+.on .dot,[aria-pressed=true]>.dot{border:7px solid #111}
+dialog.picker{width:min(474px,calc(100vw - 6px));margin:auto auto 8px;border-radius:22px;padding:0 0 14px}
+dialog.picker[open]{display:block}
+.picker .opts{gap:0}
+.picker .opts button{border:0;border-radius:0;border-top:1px solid #eceeed;padding:8px 20px;display:flex;align-items:center;gap:14px;min-height:62px}
+.picker header{position:sticky;top:0;background:#fff;z-index:1}
+h1:focus{outline:0}
+.acct{white-space:nowrap;font-size:.92em;letter-spacing:-.02em}
