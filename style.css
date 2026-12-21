@@ -1,5 +1,6 @@
 :root{--main:#1f6b4f;--soft:#e8f3ee;--ink:#1b1d1c;--sub:#565c59;--line:#cfd5d2;--bad:#b3261e;--fs:19px;--r:12px}
 body[data-round="1"]{--main:#1559b7;--soft:#e9f1fc}
+body[data-round="2"]{--main:#c4202f;--soft:#fdeeef;--r:6px}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:#eef0ef;color:var(--ink);font:var(--fs)/1.5 -apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;word-break:keep-all;overflow-wrap:anywhere}
@@ -46,6 +47,13 @@ button{cursor:pointer;background:#fff;border:1px solid var(--line);border-radius
 .pays{display:grid;gap:10px}
 .addr{border:1px solid var(--line);border-radius:var(--r);padding:16px;display:grid;gap:4px}
 .cta{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--line);padding:12px 18px calc(12px + env(safe-area-inset-bottom));display:grid;gap:8px;z-index:4}
+
+/* 2회차: 칸마다 상자 */
+body[data-round="2"] .shop{background:#f6f6f6;padding:14px 14px 0;display:grid;gap:14px}
+body[data-round="2"] .shop .sec{border:1px solid var(--line);border-radius:8px;background:#fff}
+body[data-round="2"] .pays{grid-template-columns:1fr 1fr}
+body[data-round="2"] .pays .radio{min-height:84px;flex-direction:column;justify-content:center;text-align:center}
+body[data-round="2"] .cta{margin:0 -14px}
 
 .small{min-height:44px;padding:4px 14px}
 .tag{color:var(--main);font-size:.85em;font-weight:700}
