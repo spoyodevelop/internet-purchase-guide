@@ -30,7 +30,6 @@ const app = document.getElementById('app');
 const dlg = document.getElementById('dlg');
 let S = { screen: 'home', round: 0, d: {}, pos: {}, bad: {} };
 let run = null;
-let member = ''; // 실제 앱은 주문자 이름이 미리 채워져 있다. 화면을 닫으면 사라진다.
 
 const esc = (v = '') => String(v).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const filled = k => !!(S.d[k] || '').trim();
@@ -436,7 +435,7 @@ const ACT = {
   log() { go('log'); },
   start(n) {
     const round = Number(n);
-    S = { screen: S.screen, round, d: { 1: {}, 2: { orderer: member, kind: 'home' }, 3: { pay: 'easy' } }[round], pos: {}, bad: {} };
+    S = { screen: S.screen, round, d: { 1: {}, 2: { kind: 'home' }, 3: { pay: 'easy' } }[round], pos: {}, bad: {} };
     run = { round, start: Date.now(), end: null, last: 'order', errors: {}, hints: {}, promos: {} };
     go('order');
     trail = ['home'];
@@ -494,7 +493,6 @@ app.addEventListener('input', e => {
   const k = e.target.dataset.f;
   if (!k) return;
   S.d[k] = e.target.value;
-  if (k === 'name') member = e.target.value;
   if (STEPS[k]?.ok()) {
     const box = e.target.closest('.field');
     box.classList.remove('bad');
