@@ -294,7 +294,7 @@ const SCREENS = {
 };
 
 // ── 그리기와 이동, 진전 없음 기반 링 보조 ───────────────────
-const STALL_MS = 10000;
+const STALL_MS = 30000;
 const STALL_SCREENS = new Set(['order', 'addr', 'list', 'complete', 'history']);
 let stallTimer = null;
 
