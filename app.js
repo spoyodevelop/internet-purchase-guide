@@ -8,14 +8,15 @@ const BANKS = ['하나은행', 'KB국민은행', '신한은행', '우리은행',
 const ROUNDS = {
   1: { shop: '첫걸음 홈쇼핑', holder: '첫걸음 홈쇼핑', wait: '입금 대기중', paid: '결제 완료', title: '기본 주문서', desc: '배송지를 따로 넣는 화면이에요' },
   2: { shop: '나란히 쇼핑', holder: '나란히 쇼핑', wait: '입금 대기중', paid: '결제 완료', title: '다른 주문서', desc: '한 화면에 모두 적어요. 순서는 같아요' },
+  3: { shop: '온마음 라이브', holder: '온마음커머스', wait: '주문접수', paid: '결제완료', title: '진짜 앱처럼 해보기', desc: '할인 광고가 함께 나와요' },
 };
 
 // 실제 계좌처럼 보이지만, 누군가의 진짜 계좌와 겹치지 않도록 일부러 17자리로 길게 만들었다.
 // 줄이거나 실제 자릿수에 맞추지 말 것.
-const ACCOUNTS = { 1: '620-910284-7315-6042', 2: '274-038516-9027-4183' };
+const ACCOUNTS = { 1: '620-910284-7315-6042', 2: '274-038516-9027-4183', 3: '851-604729-3308-5716' };
 const orderNo = () => {
   const d = new Date();
-  return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}-${{ 1: '0048217', 2: '0361905' }[S.round]}`;
+  return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}-${{ 1: '0048217', 2: '0361905', 3: '0725348' }[S.round]}`;
 };
 
 // ── 상태 ───────────────────────────────────────────
@@ -61,6 +62,7 @@ const STEPS = {
 const FLOW = {
   1: { order: ['saved', 'memo', 'pay', 'bank', 'sender', 'agree'], addr: ['name', 'phone', 'road', 'detail'] },
   2: { order: ['orderer', 'name', 'road', 'detail', 'phone', 'memo', 'pay', 'bank', 'sender', 'agree'] },
+  3: { order: ['saved', 'pay', 'bank', 'sender'], addr: ['name', 'phone', 'road', 'detail', 'memo'] },
 };
 // 결제하기나 저장을 눌렀을 때 비어 있던 칸만 표시한다. 채우면 바로 사라진다.
 const isBad = k => !!S.bad[S.screen]?.includes(k) && !STEPS[k].ok();
@@ -111,13 +113,20 @@ const addrFields = () =>
   field('phone', `휴대폰번호 ${req}`, text('phone', '[-] 없이 숫자만 입력', 'tel')) +
   field('road', `주소 ${req}`, `<div class="split"><button type="button" class="box" id="road" data-act="search">${esc(S.d.road || '주소를 검색해주세요.')}</button><button type="button" data-act="search">우편번호</button></div>`, 'span') +
   field('detail', '', text('detail', '상세 주소를 입력하세요.').replace('<input', '<input aria-label="상세 주소"'));
-const addrCard = () => `<span><b>${esc(S.d.name)}</b> ${S.d.base ? `<span class="badge">${S.round === 1 ? '기본 배송지' : '기본배송지'}</span>` : ''}</span>${S.round === 1
+const addrCard = () => `<span><b>${esc(S.d.name)}</b> ${S.d.base ? `<span class="badge">${S.round === 1 ? '기본 배송지' : '기본배송지'}</span>` : ''}${S.round === 3 && S.screen !== 'list' ? '<span class="fast"><img src="icons/tomorrow.png" width="54" alt="내일도착">' + INFO + '</span>' : ''}</span>${S.round === 1
   ? `<span>${esc(S.d.phone)}</span><span>${esc(S.d.road)} ${esc(S.d.detail)}</span>`
   : `<span>${esc(S.d.road)} ${esc(S.d.detail)}${S.d.zip && S.d.zip !== S.d.road ? ` (${esc(S.d.zip)})` : ''}</span><span class="sub">${esc(S.d.phone)}</span>`}`;
 
 const bar = () => `<aside class="bar" aria-label="연습 안내"><b>연습 ${S.round} / 3</b><button data-act="hint">막혔어요</button></aside>`;
 
 // ── 주문서 3종 ────────────────────────────────────────
+const CHEV = '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M15 4l-8 8 8 8" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
+// 실제 주문서 화면 캡처에서 로고만 잘라 쓴다 (icons/). [이름, 파일, 화면에 보일 너비]
+const QUICK = [['원클릭결제'], ['카카오페이', 'kakaopay', 44], ['토스페이', 'tosspay', 66], ['네이버페이', 'naverpay', 38], ['삼성페이', 'samsungpay', 74], ['스마일페이', 'smilepay', 60]];
+const icon = (file, w) => `<img src="icons/${file}.png" width="${w}" alt="">`;
+const INFO = '<svg class="q" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7"/><path d="M8 7v4.5M8 4.3v1"/></svg>';
+const TALK = '<svg class="talk" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5c3.7 0 6.5 2.5 6.5 5.8S11.700 13 8.800 13L8 14.500 7.200 13C4.300 13 1.500 10.600 1.500 7.300S4.300 1.500 8 1.500z"/><path d="M5 7.300h.1M8 7.300h.1M11 7.300h.1" stroke-width="1.700" stroke-linecap="round"/></svg>';
+const CARD = '<svg class="cardicon" viewBox="0 0 18 15" aria-hidden="true"><path d="M1 1h16v13H1zM1 5h16M4 10.500h5"/></svg>';
 const ORDER = {
   // NS홈쇼핑 주문서 구조
   1: () => `${head('주문·결제')}<main class="shop">
@@ -157,6 +166,44 @@ const ORDER = {
       <div class="row"><h2>최종결제가</h2><span class="total">${PRICE}</span></div></section>
     <p class="foot">이용약관 · 개인정보처리방침 · <button data-act="none" data-k="현금으로 낸 돈을 은행이 보증한다는 안내예요. 따로 할 일은 없어요.">채무지급보증 안내</button></p>
     ${cta('order', `${PRICE} 결제`, agree('주문내역 및 구매에 동의(전자상거래법 제8조 2항)'))}</main>`,
+
+  // CJ온스타일 주문서 구조 (실제 화면 캡처 기준)
+  3: () => `<header class="shop-head"><button data-act="back" aria-label="뒤로 가기">${CHEV}</button><h1 tabindex="-1">주문서</h1></header><main class="shop">
+    <section class="sec">${field('saved', '', `<div class="row top"><div class="addr-text">${S.d.saved ? addrCard() : '<b>등록된 배송지가 없습니다.</b>'}</div><button class="small" data-act="list">변경</button></div>`)}
+      <p class="rule ${S.d.saved ? '' : 'must'}">${S.d.saved ? esc(S.d.memo) : '배송지 변경에서 배송메시지를 선택해주세요.(필수)'}</p></section>
+    <section class="sec"><button class="fold" data-act="none" data-k="바꾸지 않아도 택배로 와요. 지나가도 괜찮아요.">배송 방법 변경</button></section>
+    <section class="sec"><h2 class="fold up">배송일자 선택</h2>${opt('day', '지정 희망일 선택')}</section>
+    <section class="sec"><div class="row"><h2>주문 상품</h2><button class="maxoff" data-act="promo" data-k="coupon"><span>최대 할인 적용중</span><i></i></button></div>
+      ${product('<p class="sub">10매X10봉 <span class="bar-gap">|</span> 수량1 (배송비 무료)</p>', '[최초가 39,900원]')}<div class="rule"></div>
+      ${line('총 상품 금액', '<b>39,900원</b>')}
+      <div class="row"><span>할인/쿠폰 금액 <button class="pill" data-act="promo" data-k="coupon">변경</button></span><b class="red">10,000원</b></div>${line('배송비', '0원')}</section>
+    <section class="sec"><h2>포인트</h2>
+      <p><b>적립금</b> 0원</p><div class="point"><span></span><button data-act="promo" data-k="point">전액사용</button></div>
+      <p><b>마음 ONE 포인트</b> 292P</p><div class="point"><span>1,000P 이상 사용 가능</span><button data-act="promo" data-k="point">전액사용</button></div></section>
+    <section class="sec"><button class="fold" data-act="promo" data-k="gift">예치금·기프트카드</button></section>
+    <section class="sec last"><h2>카드 할인</h2><div class="promos">
+      <button class="promo" data-act="promo" data-k="card"><b>즉시할인 5% <i class="tick">✓</i></b><span>토스페이 X 삼성카드</span><span class="sub">2만원 이상</span><span class="off">-1,490원</span></button>
+      <button class="promo" data-act="promo" data-k="card"><b>청구할인 5%</b><span>CJ카드</span><span class="sub more">자세히보기 ›</span></button>
+      <button class="promo" data-act="promo" data-k="card"><b>청구할인 7%</b><span>CJ삼성iD카드</span><span class="sub more">자세히보기 ›</span></button></div>
+      <p class="sub tiny">프로모션은 예산 소진 시 조기 종료될 수 있습니다</p><div class="rule"></div>
+      <p class="notice"><b class="tag">${TALK}공지</b><span>KB국민 무이자할부는 KB국민카드만 적용됩니다.(전북,카카오뱅크등 제외)</span></p></section>
+    <section class="sec"><h2>결제 수단 ${INFO}</h2>${field('pay', '', `<div class="pays">${radio('card', '신용카드')}${radio('easy', '간편결제', '<span class="tag tiny">최대즉시할인 5%</span>')}
+      ${S.d.pay === 'easy' ? `<div class="quick">${QUICK.map(([name, file, w], i) => `<button data-act="promo" data-k="easy" aria-label="${name}" aria-pressed="${i === 1}">${i === 2 ? '<small>즉시할인 5%</small>' : ''}${file ? icon(file, w) : name}</button>`).join('')}
+        <button class="span" data-act="promo" data-k="easy">${icon('hyundaicard', 28)}현대카드</button></div>` : ''}
+      ${radio('bank', '무통장입금', INFO)}${radio('etc', '기타결제')}</div>`)}${bankFields()}
+      <button class="free" data-act="promo" data-k="card">${CARD}<span>신용카드 <b class="tag">무이자</b> 할부 안내</span><span class="sub">›</span></button></section>
+    <section class="sec"><h2>결제 금액</h2>${line('총 상품 금액', '39,900원')}${line('할인 금액', '<span class="red">-10,000원</span>')}<div class="rule"></div>
+      <div class="row"><b>총 결제 금액</b><span class="total"><span class="red">25%</span> ${PRICE}</span></div><p class="saved-tip">이번 주문으로 <b>10,000원</b> 아꼈어요!</p></section>
+    <section class="sec"><button class="fold" data-act="none" data-k="주문에 필요한 정보를 어떻게 쓰는지 알려주는 안내예요. 지나가도 괜찮아요.">주문 및 개인정보 수집·이용에 관한 안내</button></section>
+    ${cta('order', `${PRICE} 결제하기`)}</main>`,
+};
+
+const PROMO = {
+  card: ['카드가 있어야 받는 할인이에요', '무통장입금으로 주문할 때는 지나가도 괜찮아요. 결제 수단은 더 아래에 있어요.'],
+  easy: ['간편결제를 쓰는 분을 위한 버튼이에요', '우리는 무통장입금으로 할 거예요. 조금 더 아래에서 ‘무통장입금’을 찾아보세요.'],
+  point: ['지금은 쓸 수 있는 포인트가 없어요', '그냥 지나가도 주문할 수 있어요.'],
+  coupon: ['할인은 이미 들어가 있어요', '바꾸지 않아도 가장 싼 값으로 계산돼요. 그냥 지나가도 괜찮아요.'],
+  gift: ['상품권이 있을 때만 쓰는 곳이에요', '그냥 지나가도 주문할 수 있어요.'],
 };
 
 // ── 나머지 화면 ───────────────────────────────────────
@@ -166,7 +213,7 @@ const SCREENS = {
     return `<main class="pad"><div><h1 tabindex="-1">홈쇼핑 주문 연습</h1><p class="sub">같은 물건을 <b>무통장입금</b>으로 세 번 주문해 보세요.</p></div>
       <p class="warn">진짜 주문이 아니에요. 돈이 나가지 않으니 마음껏 눌러보세요.</p>
       <p>이름과 주소는 본인 것을 넣어보세요. 저장하지 않고, 쇼핑몰에 보내지도 않아요.</p>
-      <ol class="rounds">${[1, 2].map(n => `<li><button data-act="start" data-k="${n}"><b>${n}. ${ROUNDS[n].title}</b><span class="sub">${done.has(n) ? '해봤어요. 또 해도 좋아요' : ROUNDS[n].desc}</span></button></li>`).join('')}</ol>
+      <ol class="rounds">${[1, 2, 3].map(n => `<li><button data-act="start" data-k="${n}"><b>${n}. ${ROUNDS[n].title}</b><span class="sub">${done.has(n) ? '해봤어요. 또 해도 좋아요' : ROUNDS[n].desc}</span></button></li>`).join('')}</ol>
       <button class="link" data-act="log">연습 기록 보기</button></main>`;
   },
   order: () => bar() + ORDER[S.round](),
@@ -203,7 +250,7 @@ const SCREENS = {
   finish: () => `<main class="pad"><div><p class="sub">연습 ${S.round} / 3</p><h1 tabindex="-1">주문부터 입금 확인까지 끝냈어요</h1></div>
       <p>어느 앱이든 순서는 같아요.</p>
       <ol><li>받을 주소 넣기</li><li>무통장입금 고르기</li><li>결제하기 누르기</li><li>계좌로 돈 보내기</li><li>주문내역에서 확인하기</li></ol>
-      ${S.round < 2 ? `<button class="primary" data-act="start" data-k="${S.round + 1}">다음 연습 하기</button>` : '<p class="warn">세 번째 연습까지 했어요. 이제 진짜 앱에서도 이 순서를 찾아보세요.</p>'}
+      ${S.round < 3 ? `<button class="primary" data-act="start" data-k="${S.round + 1}">다음 연습 하기</button>` : '<p class="warn">세 번째 연습까지 했어요. 이제 진짜 앱에서도 이 순서를 찾아보세요.</p>'}
       <button class="wide" data-act="start" data-k="${S.round}">한 번 더 하기</button><button class="link" data-act="home">처음으로</button></main>`,
   log() {
     const list = o => Object.entries(o).map(([k, n]) => `${STEPS[k]?.name || { card: '카드 할인', easy: '간편결제', point: '포인트', gift: '기프트카드', coupon: '할인/쿠폰', list: '배송지목록', complete: '주문 완료', bank: '입금 화면', history: '주문내역', order: '결제하기 버튼', addr: '저장 버튼' }[k] || k} ${n}번`).join(', ') || '없음';
@@ -312,7 +359,7 @@ const ACT = {
   log() { go('log'); },
   start(n) {
     const round = Number(n);
-    S = { screen: S.screen, round, d: { 1: {}, 2: { orderer: member, kind: 'home' } }[round], pos: {}, bad: {} };
+    S = { screen: S.screen, round, d: { 1: {}, 2: { orderer: member, kind: 'home' }, 3: { pay: 'easy' } }[round], pos: {}, bad: {} };
     run = { round, start: Date.now(), end: null, last: 'order', errors: {}, hints: {}, promos: {} };
     go('order');
     trail = ['home'];
@@ -335,6 +382,7 @@ const ACT = {
     else openPicker('입금은행 선택', BANKS, k);
   },
   pick(k, el) { S.d[k] = el.dataset.v; dlg.close(); render(); },
+  promo(k) { count('promos', k); openDialog(PROMO[k][0], `<p>${PROMO[k][1]}</p>`); },
   none(k) { openDialog(k, ''); },
   addr() { go('addr'); },
   list() { go('list'); },
