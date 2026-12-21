@@ -6,8 +6,8 @@ const MEMOS = ['문 앞에 놓아주세요', '경비실에 맡겨주세요', '�
 const BANKS = ['하나은행', 'KB국민은행', '신한은행', '우리은행', 'NH농협은행', 'IBK기업은행', '카카오뱅크', '토스뱅크', '케이뱅크', '우체국',
   '새마을금고', '신협', '수협은행', 'SC제일은행', '한국씨티은행', 'KDB산업은행', 'iM뱅크', '부산은행', '경남은행', '광주은행', '전북은행', '제주은행'];
 const ROUNDS = {
-  1: { shop: '첫걸음 홈쇼핑', holder: '첫걸음 홈쇼핑', wait: '입금 대기중', paid: '결제 완료', desc: '여기부터 시작하세요' },
-  2: { shop: '나란히 쇼핑', holder: '나란히 쇼핑', wait: '입금 대기중', paid: '결제 완료', desc: '화면은 달라도 순서는 같아요' },
+  1: { shop: '첫걸음 홈쇼핑', holder: '첫걸음 홈쇼핑', wait: '입금 대기중', paid: '결제 완료', desc: '여기서 시작해요' },
+  2: { shop: '나란히 쇼핑', holder: '나란히 쇼핑', wait: '입금 대기중', paid: '결제 완료', desc: '칸이 조금 많아졌어요. 그래도 순서는 같아요' },
   3: { shop: '온마음 라이브', holder: '온마음커머스', wait: '주문접수', paid: '결제완료', desc: '진짜 앱처럼 할인 광고가 함께 나와요' },
 };
 
@@ -57,13 +57,13 @@ const STEPS = {
   orderer: { name: '주문자', ok: () => filled('orderer'), msg: () => '주문자 이름이 비어 있어요. 본인 이름을 적어주세요.' },
   name: { name: '받는 분', ok: () => filled('name'), msg: () => '받는 분 이름이 비어 있어요. 본인 이름을 적어주세요.' },
   phone: { name: '휴대폰 번호', ok: () => filled('phone'), msg: () => '휴대폰 번호가 비어 있어요. 본인 번호를 적어주세요.' },
-  road: { name: '주소 찾기', ok: () => filled('road'), msg: () => `‘${S.round === 2 ? '우편번호' : '주소 찾기'}’를 눌러 우리 집 주소를 찾아주세요.` },
+  road: { name: '주소 찾기', ok: () => filled('road'), msg: () => '‘우편번호’를 눌러 우리 집 주소를 찾아주세요.' },
   detail: { name: '상세주소', ok: () => filled('detail'), msg: () => '상세주소가 비어 있어요. 몇 동 몇 호인지 적어주세요. 단독주택이면 ‘1층’처럼 적어도 돼요.' },
   memo: { name: '배송 메시지', ok: () => filled('memo'), msg: () => '배송 메시지를 눌러 하나만 골라주세요. 아무거나 괜찮아요.' },
-  pay: { name: '결제수단', ok: () => S.d.pay === 'bank', msg: () => S.d.pay ? '지금은 다른 결제수단이 골라져 있어요. ‘무통장입금’을 눌러주세요.' : '결제수단에서 ‘무통장입금’을 눌러주세요.' },
+  pay: { name: '결제수단', ok: () => S.d.pay === 'bank', msg: () => S.d.pay ? '지금은 다른 결제 방법이 선택돼 있어요. ‘무통장입금’을 눌러주세요.' : '결제수단에서 ‘무통장입금’을 눌러주세요.' },
   bank: { name: '입금은행', ok: () => filled('bank'), msg: () => '입금할 은행이 비어 있어요. 평소 쓰시는 은행을 골라주세요.' },
-  sender: { name: '입금자명', ok: () => filled('sender'), msg: () => '입금자명이 비어 있어요. 돈을 보내는 사람 이름, 그러니까 본인 이름을 적어주세요.' },
-  agree: { name: '구매 동의', ok: () => S.d.agree, msg: () => '주문 내용에 동의한다는 네모 칸을 눌러주세요.' },
+  sender: { name: '입금자명', ok: () => filled('sender'), msg: () => '입금자명이 비어 있어요. 돈을 보내는 사람 이름, 본인 이름을 적어주세요.' },
+  agree: { name: '구매 동의', ok: () => S.d.agree, msg: () => '맨 아래 주문 동의 네모 칸을 눌러주세요.' },
 };
 const FLOW = {
   1: { order: ['saved', 'memo', 'pay', 'bank', 'sender', 'agree'], addr: ['name', 'phone', 'road', 'detail'] },
@@ -147,7 +147,7 @@ const ORDER = {
       ${field('memo', '', pick('memo', '배송 요청사항 선택'))}</section>
     <section class="sec"><h2>주문 상품<span class="thin">(1건)</span></h2>${product(`<p><b>${PRICE}</b> <span class="sub">1개</span></p>`)}</section>
     <section class="sec"><div class="row"><h2>할인</h2><b class="red">0원</b></div></section>
-    <section class="sec"><div class="row"><h2>적립금·상품권</h2><button class="small" data-act="none" data-k="등록할 상품권이 없으면 지나가도 괜찮아요.">상품권 등록</button></div></section>
+    <section class="sec"><div class="row"><h2>적립금·상품권</h2><button class="small" data-act="none" data-k="상품권이 없으면 안 눌러도 돼요. 아래로 내려가세요.">상품권 등록</button></div></section>
     <section class="sec"><h2>결제 수단</h2>${field('pay', '', `<div class="pays">${radio('naver', '네이버페이')}${radio('kakao', '카카오페이')}${radio('card', '신용카드')}${radio('bank', '무통장입금')}</div>`)}${bankFields()}
       ${opt('keep', '선택한 결제 수단을 다음에도 사용')}${opt('receipt', '현금영수증 신청')}</section>
     <section class="sec"><div class="row"><h2>최종 결제 금액</h2><span class="total">${PRICE}</span></div></section>
@@ -183,7 +183,7 @@ const ORDER = {
   3: () => `<header class="shop-head"><button data-act="back" aria-label="뒤로 가기">${CHEV}</button><h1 tabindex="-1">주문서</h1></header><main class="shop">
     <section class="sec">${field('saved', '', `<div class="row top"><div class="addr-text">${S.d.saved ? addrCard() : '<b>등록된 배송지가 없습니다.</b>'}</div><button class="small" data-act="list">변경</button></div>`)}
       <p class="rule ${S.d.saved ? '' : 'must'}">${S.d.saved ? esc(S.d.memo) : '배송지 변경에서 배송메시지를 선택해주세요.(필수)'}</p></section>
-    <section class="sec"><button class="fold" data-act="none" data-k="바꾸지 않아도 택배로 와요. 지나가도 괜찮아요.">배송 방법 변경</button></section>
+    <section class="sec"><button class="fold" data-act="none" data-k="그대로 둬도 택배로 와요. 아래로 내려가세요.">배송 방법 변경</button></section>
     <section class="sec"><h2 class="fold up">배송일자 선택</h2>${opt('day', '지정 희망일 선택')}</section>
     <section class="sec"><div class="row"><h2>주문 상품</h2><button class="maxoff" data-act="promo" data-k="coupon"><span>최대 할인 적용중</span><i></i></button></div>
       ${product('<p class="sub">10매X10봉 <span class="bar-gap">|</span> 수량1 (배송비 무료)</p>', '[최초가 39,900원]')}<div class="rule"></div>
@@ -243,23 +243,23 @@ const PROMO = {
   event: ['광고예요', '주문과 상관없으니 지나가도 괜찮아요.'],
   card: ['카드가 있어야 받는 할인이에요', '무통장입금으로 주문할 때는 지나가도 괜찮아요. 결제 수단은 더 아래에 있어요.'],
   easy: ['간편결제를 쓰는 분을 위한 버튼이에요', '우리는 무통장입금으로 할 거예요. 조금 더 아래에서 ‘무통장입금’을 찾아보세요.'],
-  point: ['지금은 쓸 수 있는 포인트가 없어요', '그냥 지나가도 주문할 수 있어요.'],
-  coupon: ['할인은 이미 들어가 있어요', '바꾸지 않아도 가장 싼 값으로 계산돼요. 그냥 지나가도 괜찮아요.'],
-  gift: ['상품권이 있을 때만 쓰는 곳이에요', '그냥 지나가도 주문할 수 있어요.'],
+  point: ['지금은 쓸 수 있는 포인트가 없어요', '안 누르고 아래로 내려가세요.'],
+  coupon: ['할인은 이미 들어가 있어요', '바꾸지 않아도 가장 싼 값으로 계산돼요. 아래로 내려가세요.'],
+  gift: ['상품권이 있을 때만 쓰는 곳이에요', '비워두고 아래로 내려가세요.'],
 };
 
 // ── 나머지 화면 ───────────────────────────────────────
 const SCREENS = {
   home() {
     const done = new Set(readRuns().filter(r => r.end).map(r => r.round));
-    return `<main class="pad"><div><p class="mission">오늘의 미션</p><h1 tabindex="-1">김 하나 사기</h1></div>
+    return `<main class="pad"><div><p class="mission">오늘 해볼 연습</p><h1 tabindex="-1">김 하나 주문해 보기</h1></div>
       <div class="goal">${product(`<p><b>${PRICE}</b></p>`)}</div>
-      <p>홈쇼핑을 보다가 이 김이 마음에 들었어요. 카드 말고 <b>무통장입금</b>(계좌로 돈 보내기)으로 하나 주문해 보세요.</p>
-      <p class="warn">진짜로 산다고 생각하고 해보세요. 연습이라 돈은 나가지 않고, 김도 오지 않아요.</p>
-      <p>이름과 주소는 본인 것을 넣어보세요. 저장하지 않고, 쇼핑몰에 보내지도 않아요.</p>
-      <h2>쇼핑몰 세 곳에서 한 번씩 사보세요</h2>
-      <ol class="rounds">${[1, 2, 3].map(n => `<li><button data-act="start" data-k="${n}"><b>${n}. ${ROUNDS[n].shop}에서 사기</b><span class="sub">${done.has(n) ? '샀어요. 또 해도 좋아요' : ROUNDS[n].desc}</span></button></li>`).join('')}</ol>
-      <button class="link" data-act="log">연습 기록 보기</button></main>`;
+      <p>홈쇼핑을 보다가 이 김이 마음에 들었어요. 카드 없이 <b>무통장입금</b>(계좌로 돈 보내기)으로 주문해 볼게요.</p>
+      <p class="warn">진짜로 산다고 생각하고, 마음 놓고 눌러보세요. 연습이라 돈도 안 나가고, 김도 안 와요.</p>
+      <p>이름과 주소는 본인 것으로 적어보세요. 쇼핑몰에 보내지 않고, 화면을 닫으면 사라져요.</p>
+      <h2>쇼핑몰 세 곳에서 차례대로 주문해 보세요</h2>
+      <ol class="rounds">${[1, 2, 3].map(n => `<li><button data-act="start" data-k="${n}"><b>${n}. ${ROUNDS[n].shop}에서 주문해 보기</b><span class="sub">${done.has(n) ? '주문해 봤어요. 또 해도 좋아요' : ROUNDS[n].desc}</span></button></li>`).join('')}</ol>
+      <button class="link" data-act="log">내가 해본 연습 보기</button></main>`;
   },
   order: () => bar() + ORDER[S.round](),
   addr: () => sheet(S.round === 3 ? '신규 배송지 추가' : '배송지 추가',
@@ -297,15 +297,15 @@ const SCREENS = {
       <p>주문부터 입금 확인까지 모두 해냈어요.</p>
       <p>어느 앱이든 순서는 같아요.</p>
       <ol><li>받을 주소 넣기</li><li>무통장입금 고르기</li><li>결제하기 누르기</li><li>계좌로 돈 보내기</li><li>주문내역에서 확인하기</li></ol>
-      ${S.round < 3 ? `<button class="primary" data-act="start" data-k="${S.round + 1}">다음 쇼핑몰에서도 사보기</button>` : '<p class="warn">쇼핑몰 세 곳에서 모두 샀어요. 이제 진짜 앱에서도 이 순서를 찾아보세요.</p>'}
+      ${S.round < 3 ? `<button class="primary" data-act="start" data-k="${S.round + 1}">다음 쇼핑몰에서도 주문해 보기</button>` : '<p class="warn">쇼핑몰 세 곳에서 모두 주문해 봤어요. 이제 진짜 앱에서도 이 순서를 찾아보세요.</p>'}
       <button class="wide" data-act="start" data-k="${S.round}">한 번 더 하기</button><button class="link" data-act="home">처음으로</button></main>`,
   log() {
     const list = o => Object.entries(o).map(([k, n]) => `${STEPS[k]?.name || { card: '카드 할인', easy: '간편결제', point: '포인트', gift: '기프트카드', coupon: '할인/쿠폰', send: '간편송금', account: '계좌 확인 전에 은행 앱', event: '이벤트 광고', list: '배송지목록', complete: '주문 완료', bank: '입금 화면', history: '주문내역', order: '결제하기 버튼', addr: '저장 버튼' }[k] || k} ${n}번`).join(', ') || '없음';
     const names = { order: '주문서', addr: '배송지 입력', list: '배송지목록', search: '주소 찾기', complete: '주문 완료', bank: '입금 화면', history: '주문내역' };
     const rows = readRuns().reverse();
-    return `<main class="pad"><div><h1 tabindex="-1">연습 기록</h1><p class="sub">이 기기에만 저장돼요. 적으신 이름과 주소는 남기지 않아요.</p></div>
+    return `<main class="pad"><div><h1 tabindex="-1">내가 해본 연습</h1><p class="sub">이 기기에만 저장돼요. 적으신 이름과 주소는 남기지 않아요.</p></div>
       ${rows.map(r => `<section class="log"><b>${Number(r.round)}번 연습 · ${r.end ? `${Math.max(1, Math.round((r.end - r.start) / 60000))}분 걸림` : `${names[r.last] || '시작'}에서 멈춤`}</b>
-        <span class="sub">${new Date(r.start).toLocaleString('ko-KR')}</span><span>빠뜨리거나 틀린 곳: ${list(r.errors)}</span><span>‘막혔어요’ 누른 곳: ${list(r.hints)}</span>${r.round === 3 ? `<span>누른 광고·할인: ${list(r.promos)}</span>` : ''}</section>`).join('') || '<p>아직 기록이 없어요.</p>'}
+        <span class="sub">${new Date(r.start).toLocaleString('ko-KR')}</span><span>빠뜨리거나 틀린 곳: ${list(r.errors)}</span><span>‘막혔어요’ 누른 곳: ${list(r.hints)}</span>${r.round === 3 ? `<span>누른 광고·할인: ${list(r.promos)}</span>` : ''}</section>`).join('') || '<p>아직 해본 연습이 없어요.</p>'}
       <button class="primary" data-act="home">처음으로</button></main>`;
   },
 };
@@ -422,7 +422,7 @@ const ACT = {
   back() { back(); },
   hint() {
     count('hints', nextStep() || S.screen);
-    openDialog('이렇게 해보세요', `<p>${guideText()}</p>`, '알겠어요');
+    openDialog('이렇게 해보세요', `<p>${guideText()}</p>`, '해볼게요');
     dlg.addEventListener('close', () => {
       const t = target();
       t?.scrollIntoView({ block: 'center' });
