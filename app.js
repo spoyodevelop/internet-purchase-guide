@@ -6,9 +6,9 @@ const MEMOS = ['문 앞에 놓아주세요', '경비실에 맡겨주세요', '�
 const BANKS = ['하나은행', 'KB국민은행', '신한은행', '우리은행', 'NH농협은행', 'IBK기업은행', '카카오뱅크', '토스뱅크', '케이뱅크', '우체국',
   '새마을금고', '신협', '수협은행', 'SC제일은행', '한국씨티은행', 'KDB산업은행', 'iM뱅크', '부산은행', '경남은행', '광주은행', '전북은행', '제주은행'];
 const ROUNDS = {
-  1: { shop: '첫걸음 홈쇼핑', holder: '첫걸음 홈쇼핑', wait: '입금 대기중', paid: '결제 완료', title: '기본 주문서', desc: '배송지를 따로 넣는 화면이에요' },
-  2: { shop: '나란히 쇼핑', holder: '나란히 쇼핑', wait: '입금 대기중', paid: '결제 완료', title: '다른 주문서', desc: '한 화면에 모두 적어요. 순서는 같아요' },
-  3: { shop: '온마음 라이브', holder: '온마음커머스', wait: '주문접수', paid: '결제완료', title: '진짜 앱처럼 해보기', desc: '할인 광고가 함께 나와요' },
+  1: { shop: '첫걸음 홈쇼핑', holder: '첫걸음 홈쇼핑', wait: '입금 대기중', paid: '결제 완료', desc: '여기부터 시작하세요' },
+  2: { shop: '나란히 쇼핑', holder: '나란히 쇼핑', wait: '입금 대기중', paid: '결제 완료', desc: '화면은 달라도 순서는 같아요' },
+  3: { shop: '온마음 라이브', holder: '온마음커머스', wait: '주문접수', paid: '결제완료', desc: '진짜 앱처럼 할인 광고가 함께 나와요' },
 };
 
 // 실제 계좌처럼 보이지만, 누군가의 진짜 계좌와 겹치지 않도록 일부러 17자리로 길게 만들었다.
@@ -210,10 +210,13 @@ const PROMO = {
 const SCREENS = {
   home() {
     const done = new Set(readRuns().filter(r => r.end).map(r => r.round));
-    return `<main class="pad"><div><h1 tabindex="-1">홈쇼핑 주문 연습</h1><p class="sub">같은 물건을 <b>무통장입금</b>으로 세 번 주문해 보세요.</p></div>
-      <p class="warn">진짜 주문이 아니에요. 돈이 나가지 않으니 마음껏 눌러보세요.</p>
+    return `<main class="pad"><div><p class="mission">오늘의 미션</p><h1 tabindex="-1">김 하나 사기</h1></div>
+      <div class="goal">${product(`<p><b>${PRICE}</b></p>`)}</div>
+      <p>홈쇼핑을 보다가 이 김이 마음에 들었어요. 카드 말고 <b>무통장입금</b>(계좌로 돈 보내기)으로 하나 주문해 보세요.</p>
+      <p class="warn">진짜로 산다고 생각하고 해보세요. 연습이라 돈은 나가지 않고, 김도 오지 않아요.</p>
       <p>이름과 주소는 본인 것을 넣어보세요. 저장하지 않고, 쇼핑몰에 보내지도 않아요.</p>
-      <ol class="rounds">${[1, 2, 3].map(n => `<li><button data-act="start" data-k="${n}"><b>${n}. ${ROUNDS[n].title}</b><span class="sub">${done.has(n) ? '해봤어요. 또 해도 좋아요' : ROUNDS[n].desc}</span></button></li>`).join('')}</ol>
+      <h2>쇼핑몰 세 곳에서 한 번씩 사보세요</h2>
+      <ol class="rounds">${[1, 2, 3].map(n => `<li><button data-act="start" data-k="${n}"><b>${n}. ${ROUNDS[n].shop}에서 사기</b><span class="sub">${done.has(n) ? '샀어요. 또 해도 좋아요' : ROUNDS[n].desc}</span></button></li>`).join('')}</ol>
       <button class="link" data-act="log">연습 기록 보기</button></main>`;
   },
   order: () => bar() + ORDER[S.round](),
@@ -244,13 +247,14 @@ const SCREENS = {
   history() {
     const r = ROUNDS[S.round];
     return `${bar()}${head('주문내역')}<main class="pad"><div><p class="sub">주문번호 ${orderNo()}</p><p class="status" role="status">${S.paid ? r.paid : r.wait}</p></div>${product(`<p><b>${PRICE}</b></p>`)}
-      ${S.paid ? `<p class="warn">‘${r.wait}’이 ‘${r.paid}’로 바뀌었어요. 이제 물건을 기다리면 돼요.</p><button class="primary" data-act="finish">연습 마치기</button>`
+      ${S.paid ? `<p class="warn">‘${r.wait}’이 ‘${r.paid}’로 바뀌었어요. 이제 김이 오기를 기다리면 돼요.</p><button class="primary" data-act="finish">연습 마치기</button>`
         : `<p class="warn">돈은 잘 보냈어요. 쇼핑몰이 확인하는 데 10분에서 30분쯤 걸려요. 돈을 다시 보내지 마세요.</p><button class="primary" data-act="refresh">30분 뒤라고 치고, 주문내역 다시 보기</button>`}</main>`;
   },
-  finish: () => `<main class="pad"><div><p class="sub">연습 ${S.round} / 3</p><h1 tabindex="-1">주문부터 입금 확인까지 끝냈어요</h1></div>
+  finish: () => `<main class="pad"><div><p class="sub">연습 ${S.round} / 3</p><h1 tabindex="-1">김을 샀어요!</h1></div>
+      <p>주문부터 입금 확인까지 모두 해냈어요.</p>
       <p>어느 앱이든 순서는 같아요.</p>
       <ol><li>받을 주소 넣기</li><li>무통장입금 고르기</li><li>결제하기 누르기</li><li>계좌로 돈 보내기</li><li>주문내역에서 확인하기</li></ol>
-      ${S.round < 3 ? `<button class="primary" data-act="start" data-k="${S.round + 1}">다음 연습 하기</button>` : '<p class="warn">세 번째 연습까지 했어요. 이제 진짜 앱에서도 이 순서를 찾아보세요.</p>'}
+      ${S.round < 3 ? `<button class="primary" data-act="start" data-k="${S.round + 1}">다음 쇼핑몰에서도 사보기</button>` : '<p class="warn">쇼핑몰 세 곳에서 모두 샀어요. 이제 진짜 앱에서도 이 순서를 찾아보세요.</p>'}
       <button class="wide" data-act="start" data-k="${S.round}">한 번 더 하기</button><button class="link" data-act="home">처음으로</button></main>`,
   log() {
     const list = o => Object.entries(o).map(([k, n]) => `${STEPS[k]?.name || { card: '카드 할인', easy: '간편결제', point: '포인트', gift: '기프트카드', coupon: '할인/쿠폰', list: '배송지목록', complete: '주문 완료', bank: '입금 화면', history: '주문내역', order: '결제하기 버튼', addr: '저장 버튼' }[k] || k} ${n}번`).join(', ') || '없음';

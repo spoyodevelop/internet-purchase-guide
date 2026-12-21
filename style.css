@@ -74,6 +74,8 @@ body[data-round="3"] .pays>.radio,body[data-round="3"] .pays>.radio:has(:checked
 .info dt{color:var(--sub)}.info dd{margin:0;font-weight:700;text-align:right}
 .status{font-size:1.5em;font-weight:800;color:var(--main)}
 .warn{padding:16px;border-radius:12px;background:#fff5d9;font-weight:700}
+.mission{color:var(--main);font-weight:700}
+.goal{border:1px solid var(--line);border-radius:12px;padding:14px}
 .rounds{display:grid;gap:12px;padding:0;margin:0;list-style:none}
 .rounds button{width:100%;text-align:left;padding:16px;display:grid;gap:2px;min-height:84px}
 .rounds b{font-size:1.1em}
