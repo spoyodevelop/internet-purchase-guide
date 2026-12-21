@@ -74,21 +74,6 @@ const FLOW = {
 const isBad = k => !!S.bad[S.screen]?.includes(k) && !STEPS[k].ok();
 const nextStep = () => (FLOW[S.round]?.[S.screen] || []).find(k => !STEPS[k].ok());
 
-function guideText() {
-  const k = nextStep();
-  if (k) return STEPS[k].msg();
-  return {
-    order: '다 적었어요. 맨 아래 ‘결제하기’를 눌러주세요.',
-    addr: '다 적었어요. 맨 아래 ‘저장’을 눌러주세요.',
-    list: !S.d.saved0 ? `‘${S.round === 1 ? '배송지 추가' : '신규 배송지 추가'}’를 눌러주세요.` : S.round === 1 && S.d.picked ? '맨 아래 ‘선택 완료’를 눌러주세요.' : '방금 넣은 주소를 눌러주세요.',
-    search: '우리 집 도로 이름과 번호를 적어 찾고, 맞는 주소를 눌러주세요.',
-    complete: S.round > 1 ? '주문은 됐지만 돈은 아직 안 냈어요. ‘주문 상세 보기’를 눌러 돈 보낼 계좌를 확인해주세요.' : '주문은 됐지만 돈은 아직 안 냈어요. ‘입금하러 가기’를 눌러주세요.',
-    bank: '받는 곳과 금액을 확인하고 ‘보내기’를 눌러주세요.',
-    history: S.round > 1 ? (S.paid ? `‘${ROUNDS[S.round].paid}’로 바뀌었어요. 맨 위의 ‘마치기’를 눌러주세요.` : S.sent ? '쇼핑몰이 확인하는 데 시간이 걸려요. 다시 보내지 말고 맨 위의 ‘30분 뒤’를 눌러주세요.' : '돈을 아직 안 냈어요. 맨 위의 ‘은행 앱’을 눌러 보내주세요.')
-      : S.paid ? '입금이 확인됐어요. ‘연습 마치기’를 눌러주세요.' : '확인에 시간이 걸려요. 다시 보내지 말고 ‘주문내역 다시 보기’를 눌러주세요.',
-  }[S.screen] || '';
-}
-
 // ── 화면 조각 ─────────────────────────────────────────
 const field = (k, label, inner, tag = 'label') => `
   <div class="field ${isBad(k) ? 'bad' : ''}" data-field="${k}">
@@ -97,7 +82,7 @@ const field = (k, label, inner, tag = 'label') => `
   </div>`;
 const text = (k, ph, type = 'text') => `<input id="${k}" data-f="${k}" type="${type}" value="${esc(S.d[k])}" placeholder="${ph}" autocomplete="off">`;
 const pick = (k, ph) => `<button type="button" class="pick" id="${k}" data-act="open" data-k="${k}">${esc(S.d[k] || ph)}</button>`;
-const radio = (v, label, extra = '') => `<label class="radio"><input type="radio" id="pay-${v}" name="pay" value="${v}" ${S.d.pay === v ? 'checked' : ''}><span>${label} ${extra}</span></label>`;
+const radio = (v, label, extra = '') => `<label class="radio" ${v === 'bank' ? 'data-step="pay"' : ''}><input type="radio" id="pay-${v}" name="pay" value="${v}" ${S.d.pay === v ? 'checked' : ''}><span>${label} ${extra}</span></label>`;
 const opt = (k, label, type = 'checkbox', v = '') => `<label class="opt"><input type="${type}" data-o="${k}" ${type === 'radio' ? `name="${k}" value="${v}" ${S.d[k] === v ? 'checked' : ''}` : S.d[k] ? 'checked' : ''}><span>${label}</span></label>`;
 const line = (a, b) => `<div class="row"><span>${a}</span><span>${b}</span></div>`;
 const req = '<i class="req">*</i>';
@@ -124,12 +109,7 @@ const addrCard = () => `<span><b>${esc(S.d.name)}</b> ${S.d.base ? `<span class=
   ? `<span>${esc(S.d.phone)}</span><span>${esc(S.d.road)} ${esc(S.d.detail)}</span>`
   : `<span>${esc(S.d.road)} ${esc(S.d.detail)}${S.d.zip && S.d.zip !== S.d.road ? ` (${esc(S.d.zip)})` : ''}</span><span class="sub">${esc(S.d.phone)}</span>`}`;
 
-const bar = () => `<aside class="bar" aria-label="연습 안내"><b>연습 ${S.round} / 3</b><span>${outside()}<button data-act="hint">막혔어요</button></span></aside>`;
-// 은행 앱으로 가기, 시간 보내기는 쇼핑몰 화면에 없는 일이라 연습 줄에 둔다. 1회차는 화면 안에서 알려준다.
-const outside = () => S.round === 1 || !['complete', 'history'].includes(S.screen) ? ''
-  : S.paid ? '<button data-act="finish" data-target>마치기</button>'
-  : S.sent ? '<button data-act="refresh" data-target>30분 뒤</button>'
-  : `<button data-act="bankapp" ${S.screen === 'history' ? 'data-target' : ''}>은행 앱</button>`;
+const bar = () => `<aside class="bar" aria-label="연습 안내"><b>연습 ${S.round} / 3</b><span class="bar-note">${ROUNDS[S.round].shop}</span></aside>`;
 
 // ── 주문서 3종 ────────────────────────────────────────
 const CHEV = '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M15 4l-8 8 8 8" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
@@ -142,7 +122,7 @@ const CARD = '<svg class="cardicon" viewBox="0 0 18 15" aria-hidden="true"><path
 const ORDER = {
   // NS홈쇼핑 주문서 구조
   1: () => `${head('주문·결제')}<main class="shop">
-    <section class="sec">${field('saved', '', `<div class="row"><h2>배송지</h2><button class="small" data-act="list">배송지 변경</button></div>
+    <section class="sec">${field('saved', '', `<div class="row"><h2>배송지</h2><button class="small" data-act="list" data-step="saved">배송지 변경</button></div>
       ${S.d.saved ? `<div class="addr-text">${addrCard()}</div>` : '<p class="sub">등록된 배송지가 없습니다.</p>'}`)}
       ${field('memo', '', pick('memo', '배송 요청사항 선택'))}</section>
     <section class="sec"><h2>주문 상품<span class="thin">(1건)</span></h2>${product(`<p><b>${PRICE}</b> <span class="sub">1개</span></p>`)}</section>
@@ -181,7 +161,7 @@ const ORDER = {
 
   // CJ온스타일 주문서 구조 (실제 화면 캡처 기준)
   3: () => `<header class="shop-head"><button data-act="back" aria-label="뒤로 가기">${CHEV}</button><h1 tabindex="-1">주문서</h1></header><main class="shop">
-    <section class="sec">${field('saved', '', `<div class="row top"><div class="addr-text">${S.d.saved ? addrCard() : '<b>등록된 배송지가 없습니다.</b>'}</div><button class="small" data-act="list">변경</button></div>`)}
+    <section class="sec">${field('saved', '', `<div class="row top"><div class="addr-text">${S.d.saved ? addrCard() : '<b>등록된 배송지가 없습니다.</b>'}</div><button class="small" data-act="list" data-step="saved">변경</button></div>`)}
       <p class="rule ${S.d.saved ? '' : 'must'}">${S.d.saved ? esc(S.d.memo) : '배송지 변경에서 배송메시지를 선택해주세요.(필수)'}</p></section>
     <section class="sec"><button class="fold" data-act="none" data-k="그대로 둬도 택배로 와요. 아래로 내려가세요.">배송 방법 변경</button></section>
     <section class="sec"><h2 class="fold up">배송일자 선택</h2>${opt('day', '지정 희망일 선택')}</section>
@@ -234,7 +214,7 @@ const DETAIL = () => {
     <section class="sec">${line('상품 금액', `<b>${sale ? '39,900원' : PRICE}</b>`)}${line('배송비 및 기타 금액', '<b>0원</b>')}${line('할인금액', `<b>${sale ? '-10,000원' : '0원'}</b>`)}
       <div class="row rule"><b class="red">총 결제금액</b><b class="red sum">${PRICE}</b></div></section>
     <section class="sec"><div class="row"><h3>결제정보</h3>${no('결제수단변경', '무통장입금 그대로 두면 돼요.')}</div><div class="rule"></div>${line('무통장입금', PRICE)}
-      <div class="account"><p class="row"><b>${esc(S.d.bank)} ${ACCOUNTS[S.round]}</b>${COPY}</p><p>예금주: ${r.holder}</p>${S.paid ? '' : `<p class="until">${deadline()} 까지 입금</p>`}</div>${S.paid ? '' : KAKAO()}</section>
+      <div class="account"><p class="row"><b>${esc(S.d.bank)} ${ACCOUNTS[S.round]}</b>${COPY}<button class="small pay-done" data-act="finish" data-target>입금하기 (완료하기)</button></p><p>예금주: ${r.holder}</p><p class="until">${deadline()} 까지 입금</p></div>${KAKAO()}</section>
     ${sale ? '<nav class="tabbar" aria-hidden="true"><span>⌂<small>홈</small></span><span>☰<small>카테고리</small></span><i></i><span>☺<small>마이</small></span></nav>' : ''}</main>`;
 };
 
@@ -252,13 +232,14 @@ const PROMO = {
 const SCREENS = {
   home() {
     const done = new Set(readRuns().filter(r => r.end).map(r => r.round));
+    const allDone = [1, 2, 3].every(n => done.has(n));
     return `<main class="pad"><div><p class="mission">오늘 해볼 연습</p><h1 tabindex="-1">김 하나 주문해 보기</h1></div>
       <div class="goal">${product(`<p><b>${PRICE}</b></p>`)}</div>
       <p>홈쇼핑을 보다가 이 김이 마음에 들었어요. 카드 없이 <b>무통장입금</b>(계좌로 돈 보내기)으로 주문해 볼게요.</p>
-      <p class="warn">진짜로 산다고 생각하고, 마음 놓고 눌러보세요. 연습이라 돈도 안 나가고, 김도 안 와요.</p>
+      <p class="warn">${allDone ? '세 곳 모두 주문해 봤어요! 원하시면 아무 단계나 다시 연습해 볼 수 있어요.' : '진짜로 산다고 생각하고, 마음 놓고 눌러보세요. 연습이라 돈도 안 나가고, 김도 안 와요.'}</p>
       <p>이름과 주소는 본인 것으로 적어보세요. 쇼핑몰에 보내지 않고, 화면을 닫으면 사라져요.</p>
       <h2>쇼핑몰 세 곳에서 차례대로 주문해 보세요</h2>
-      <ol class="rounds">${[1, 2, 3].map(n => `<li><button data-act="start" data-k="${n}"><b>${n}. ${ROUNDS[n].shop}에서 주문해 보기</b><span class="sub">${done.has(n) ? '주문해 봤어요. 또 해도 좋아요' : ROUNDS[n].desc}</span></button></li>`).join('')}</ol>
+      <ol class="rounds">${[1, 2, 3].map(n => `<li><button data-act="start" data-k="${n}" class="${done.has(n) ? 'done-round' : ''}"><span class="round-head"><b>${n}단계. ${ROUNDS[n].shop}</b>${done.has(n) ? '<span class="done-badge">완료</span>' : ''}</span><span class="sub">${done.has(n) ? '주문해 봤어요. 또 해도 좋아요' : ROUNDS[n].desc}</span></button></li>`).join('')}</ol>
       <button class="link" data-act="log">내가 해본 연습 보기</button></main>`;
   },
   order: () => bar() + ORDER[S.round](),
@@ -270,7 +251,7 @@ const SCREENS = {
         <button class="wide add" data-act="addr" ${S.d.saved0 ? '' : 'data-target'}>+ 배송지 추가</button>
         ${S.d.saved0 ? `<button class="addr card ${S.d.picked ? 'on' : ''}" data-act="mark" aria-pressed="${!!S.d.picked}" ${S.d.picked ? '' : 'data-target'}><span class="dot"></span><span class="addr-text">${addrCard()}</span></button>` : ''}</div>`,
       '<button class="primary" data-act="choose">선택 완료</button>')
-    : sheet('배송지목록', `<div class="sheet-pad">${S.d.saved0 ? `<div class="addr listed" data-target><button data-act="choose">${addrCard()}</button><button class="small end" data-act="addr">수정</button></div>` : '<p class="sub">등록된 배송지가 없습니다.</p>'}</div>`,
+    : sheet('배송지목록', `<div class="sheet-pad">${S.d.saved0 ? `<div class="addr listed"><button data-act="choose" data-target>${addrCard()}</button><button class="small end" data-act="addr">수정</button></div>` : '<p class="sub">등록된 배송지가 없습니다.</p>'}</div>`,
       `<button class="wide add" data-act="addr" ${S.d.saved0 ? '' : 'data-target'}>신규 배송지 추가</button>`),
   search: () => `${bar()}${head('주소 찾기')}<main><div id="post"><p class="pad">주소 찾기를 여는 중이에요.</p></div></main>`,
   complete() {
@@ -278,44 +259,89 @@ const SCREENS = {
     const r = ROUNDS[S.round];
     return `${bar()}<main class="pad"><div><p class="sub">${r.shop}</p><h1 tabindex="-1">주문이 접수됐어요</h1></div>
       <p class="warn">아직 돈은 내지 않았어요. 아래 계좌로 보내야 주문이 끝나요.</p>
-      <dl class="info"><dt>입금할 금액</dt><dd>${PRICE}</dd><dt>은행</dt><dd>${esc(S.d.bank)}</dd><dt>계좌번호</dt><dd><span class="acct">${ACCOUNTS[S.round]}</span></dd><dt>예금주</dt><dd>${r.holder}</dd><dt>입금기한</dt><dd>내일 밤 11시 59분</dd><dt>주문번호</dt><dd>${orderNo()}</dd></dl>
-      <p class="sub">연습용 계좌예요. 진짜 은행 앱에서는 보내지 마세요.</p>
-      <button class="primary" data-act="go" data-k="bank">입금하러 가기</button></main>`;
+      <dl class="info"><dt>입금할 금액</dt><dd>${PRICE}</dd><dt>은행</dt><dd>${esc(S.d.bank)}</dd><dt>계좌번호</dt><dd class="acct-dd"><span class="acct">${ACCOUNTS[S.round]}</span><button class="small pay-done" data-act="finish" data-target>입금하기 (완료하기)</button></dd><dt>예금주</dt><dd>${r.holder}</dd><dt>입금기한</dt><dd>내일 밤 11시 59분</dd><dt>주문번호</dt><dd>${orderNo()}</dd></dl>
+      <p class="sub">연습용 계좌예요. 진짜 은행 앱에서는 보내지 마세요.</p></main>`;
   },
-  bank: () => `${bar()}<main class="pad"><div><p class="sub">연습용 은행 화면</p><h1 tabindex="-1">이 계좌로 보낼까요?</h1></div>
-      <dl class="info"><dt>받는 곳</dt><dd>${ROUNDS[S.round].holder}</dd><dt>계좌번호</dt><dd>${esc(S.d.bank)}<br><span class="acct">${ACCOUNTS[S.round]}</span></dd><dt>보내는 사람</dt><dd>${esc(S.d.sender)}</dd><dt>금액</dt><dd>${PRICE}</dd></dl>
-      ${S.round === 1 ? '<p>실제로는 쓰시는 은행 앱이나 은행에서 보내요. 금액은 1원도 다르지 않게 보내야 해요.</p>' : ''}
-      <button class="primary" data-act="send">${PRICE} 보내기 (연습)</button></main>`,
-  history() {
-    if (S.round > 1) return bar() + DETAIL();
-    const r = ROUNDS[S.round];
-    return `${bar()}${head('주문내역')}<main class="pad"><div><p class="sub">주문번호 ${orderNo()}</p><p class="status" role="status">${S.paid ? r.paid : r.wait}</p></div>${product(`<p><b>${PRICE}</b></p>`)}
-      ${S.paid ? `<p class="warn">‘${r.wait}’이 ‘${r.paid}’로 바뀌었어요. 이제 김이 오기를 기다리면 돼요.</p><button class="primary" data-act="finish">연습 마치기</button>`
-        : `<p class="warn">돈은 잘 보냈어요. 쇼핑몰이 확인하는 데 10분에서 30분쯤 걸려요. 돈을 다시 보내지 마세요.</p><button class="primary" data-act="refresh">30분 뒤라고 치고, 주문내역 다시 보기</button>`}</main>`;
-  },
-  finish: () => `<main class="pad"><div><p class="sub">연습 ${S.round} / 3</p><h1 tabindex="-1">김을 샀어요!</h1></div>
-      <p>주문부터 입금 확인까지 모두 해냈어요.</p>
+  history: () => bar() + DETAIL(),
+  finish() {
+    const done = new Set(readRuns().filter(r => r.end).map(r => r.round));
+    done.add(S.round);
+    const allDone = [1, 2, 3].every(n => done.has(n));
+    const next = S.round < 3 ? S.round + 1 : [1, 2, 3].find(n => !done.has(n));
+    const tracker = `<ol class="progress" aria-label="전체 연습 진행">${[1, 2, 3].map(n => {
+      const state = done.has(n) ? 'done' : n === next ? 'next' : '';
+      const label = done.has(n) ? '완료' : n === next ? '다음 단계' : '남음';
+      return `<li class="${state}"><span class="step-num">${done.has(n) ? '✓' : n}</span><b>${n}단계</b><small>${label}</small></li>`;
+    }).join('')}</ol>`;
+    return `<main class="pad"><div><p class="mission">${allDone ? '3단계 모두 완료!' : `${S.round}단계 완료 · ${done.size} / 3`}</p><h1 tabindex="-1">${allDone ? '모든 연습을 끝냈어요!' : `${S.round}단계에서 김을 샀어요!`}</h1></div>
+      ${tracker}
+      ${allDone
+        ? '<p class="warn">쇼핑몰 세 곳에서 모두 주문해 봤어요. 이제 진짜 앱에서도 이 순서를 찾아보세요.</p>'
+        : `<p class="warn">${S.round}단계가 끝났어요. 아직 <b>${next}단계(${ROUNDS[next].shop})</b>가 남아 있어요.</p>`}
       <p>어느 앱이든 순서는 같아요.</p>
-      <ol><li>받을 주소 넣기</li><li>무통장입금 고르기</li><li>결제하기 누르기</li><li>계좌로 돈 보내기</li><li>주문내역에서 확인하기</li></ol>
-      ${S.round < 3 ? `<button class="primary" data-act="start" data-k="${S.round + 1}">다음 쇼핑몰에서도 주문해 보기</button>` : '<p class="warn">쇼핑몰 세 곳에서 모두 주문해 봤어요. 이제 진짜 앱에서도 이 순서를 찾아보세요.</p>'}
-      <button class="wide" data-act="start" data-k="${S.round}">한 번 더 하기</button><button class="link" data-act="home">처음으로</button></main>`,
+      <ol><li>받을 주소 넣기</li><li>무통장입금 고르기</li><li>결제하기 누르기</li><li>주문내역에서 입금 계좌 확인하기</li></ol>
+      ${next ? `<button class="primary" data-act="start" data-k="${next}">${next}단계 시작하기 · ${ROUNDS[next].shop}</button>` : ''}
+      <button class="wide" data-act="start" data-k="${S.round}">${S.round}단계 한 번 더 하기</button><button class="link" data-act="home">처음으로</button></main>`;
+  },
   log() {
     const list = o => Object.entries(o).map(([k, n]) => `${STEPS[k]?.name || { card: '카드 할인', easy: '간편결제', point: '포인트', gift: '기프트카드', coupon: '할인/쿠폰', send: '간편송금', account: '계좌 확인 전에 은행 앱', event: '이벤트 광고', list: '배송지목록', complete: '주문 완료', bank: '입금 화면', history: '주문내역', order: '결제하기 버튼', addr: '저장 버튼' }[k] || k} ${n}번`).join(', ') || '없음';
     const names = { order: '주문서', addr: '배송지 입력', list: '배송지목록', search: '주소 찾기', complete: '주문 완료', bank: '입금 화면', history: '주문내역' };
     const rows = readRuns().reverse();
     return `<main class="pad"><div><h1 tabindex="-1">내가 해본 연습</h1><p class="sub">이 기기에만 저장돼요. 적으신 이름과 주소는 남기지 않아요.</p></div>
-      ${rows.map(r => `<section class="log"><b>${Number(r.round)}번 연습 · ${r.end ? `${Math.max(1, Math.round((r.end - r.start) / 60000))}분 걸림` : `${names[r.last] || '시작'}에서 멈춤`}</b>
-        <span class="sub">${new Date(r.start).toLocaleString('ko-KR')}</span><span>빠뜨리거나 틀린 곳: ${list(r.errors)}</span><span>‘막혔어요’ 누른 곳: ${list(r.hints)}</span>${r.round === 3 ? `<span>누른 광고·할인: ${list(r.promos)}</span>` : ''}</section>`).join('') || '<p>아직 해본 연습이 없어요.</p>'}
+      ${rows.map(r => `<section class="log"><b>${Number(r.round)}단계 연습 · ${r.end ? `${Math.max(1, Math.round((r.end - r.start) / 60000))}분 걸림` : `${names[r.last] || '시작'}에서 멈춤`}</b>
+        <span class="sub">${new Date(r.start).toLocaleString('ko-KR')}</span><span>빠뜨리거나 틀린 곳: ${list(r.errors)}</span><span>잠시 멈춰 안내 뜬 곳: ${list(r.hints)}</span>${r.round === 3 ? `<span>누른 광고·할인: ${list(r.promos)}</span>` : ''}</section>`).join('') || '<p>아직 해본 연습이 없어요.</p>'}
       <button class="primary" data-act="home">처음으로</button></main>`;
   },
 };
 
-// ── 그리기와 이동 ─────────────────────────────────────
+// ── 그리기와 이동, 진전 없음 기반 링 보조 ───────────────────
+const STALL_MS = 10000;
+const STALL_SCREENS = new Set(['order', 'addr', 'list', 'complete', 'history']);
+let stallTimer = null;
+
 const target = () => {
   const k = nextStep();
-  return k ? root().querySelector(`[data-field="${k}"]`)
+  return k ? (root().querySelector(`[data-step="${k}"]`) || root().querySelector(`[data-field="${k}"]`))
     : root().querySelector('[data-target]') || root().querySelector('.cta button, .primary');
 };
+function clearRing() {
+  clearTimeout(stallTimer);
+  stallTimer = null;
+  app.querySelectorAll('.hl').forEach(el => el.classList.remove('hl'));
+  app.querySelector('.nudge')?.remove();
+}
+function isVisible(el) {
+  const r = el.getBoundingClientRect();
+  const sheetBody = app.querySelector('.sheet-body');
+  if (sheetBody && sheetBody.contains(el)) {
+    const sb = sheetBody.getBoundingClientRect();
+    return r.bottom > sb.top + 8 && r.top < sb.bottom - 8;
+  }
+  return r.bottom > 56 && r.top < innerHeight - 56;
+}
+function showNudge(el) {
+  app.querySelector('.nudge')?.remove();
+  if (isVisible(el)) return;
+  const dir = el.getBoundingClientRect().top < 56 ? '위로 올려서 확인해 보세요 ↑' : '아래에 다음 버튼이 있어요 ↓';
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'nudge';
+  btn.dataset.act = 'locate';
+  btn.textContent = dir;
+  app.append(btn);
+}
+function armStall() {
+  clearRing();
+  if (!STALL_SCREENS.has(S.screen) || dlg.open) return;
+  stallTimer = setTimeout(() => {
+    if (dlg.open || !STALL_SCREENS.has(S.screen)) return;
+    const t = target();
+    if (!t) return;
+    count('hints', nextStep() || S.screen);
+    t.classList.add('hl');
+    showNudge(t);
+  }, STALL_MS);
+}
 function render(keep = true) {
   const y = scrollY, id = document.activeElement?.id, top = app.querySelector('.sheet-body')?.scrollTop;
   document.body.dataset.round = ['home', 'log'].includes(S.screen) ? 0 : S.round;
@@ -326,11 +352,12 @@ function render(keep = true) {
     if (top) app.querySelector('.sheet-body').scrollTop = top;
     if (id) document.getElementById(id)?.focus({ preventScroll: true });
   }
+  armStall();
 }
 function show(s) {
   // 뒤로 가기로 이미 끝낸 단계에 돌아가 두 번 주문하는 일을 막는다
   if (!S.round && !['home', 'log'].includes(s)) s = 'home';
-  if (S.sent && !['home', 'log', 'finish'].includes(s)) s = 'history';
+  if (S.done && !['home', 'log', 'finish'].includes(s)) s = 'finish';
   else if (S.ordered && ['order', 'addr', 'list', 'search'].includes(s)) s = 'complete';
   S.pos[S.screen] = scrollY;
   S.screen = s;
@@ -360,12 +387,14 @@ function submit() {
   return false;
 }
 function openPicker(title, list, k) {
+  clearRing();
   dlg.className = 'picker';
   dlg.innerHTML = `<header><h2 id="dlg-title">${title}</h2><button data-act="close" aria-label="닫기">${X}</button></header>
     <div class="opts">${list.map(v => `<button data-act="pick" data-k="${k}" data-v="${v}" aria-pressed="${S.d[k] === v}"><span class="dot"></span>${v}</button>`).join('')}</div>`;
   dlg.showModal();
 }
 function openDialog(title, body, close = '돌아가기') {
+  clearRing();
   dlg.className = '';
   dlg.innerHTML = `<h2 id="dlg-title">${title}</h2>${body}<button class="wide" data-act="close">${close}</button>`;
   dlg.showModal();
@@ -412,23 +441,14 @@ const ACT = {
     go('order');
     trail = ['home'];
   },
-  go(k) { if (k === 'history') S.seen = true; go(k); },
-  // 계좌번호는 주문 상세에만 있다. 보지 않고 은행에 가면 보낼 곳을 모른다
-  bankapp() {
-    if (S.seen) return go('bank');
-    count('errors', 'account');
-    openDialog('계좌번호를 몰라 보낼 수 없어요', '<p>쇼핑몰에서 돈 보낼 계좌를 먼저 확인해주세요.</p>');
-  },
+  go(k) { go(k); },
   back() { back(); },
-  hint() {
-    count('hints', nextStep() || S.screen);
-    openDialog('이렇게 해보세요', `<p>${guideText()}</p>`, '해볼게요');
-    dlg.addEventListener('close', () => {
-      const t = target();
-      t?.scrollIntoView({ block: 'center' });
-      t?.classList.add('hl');
-      setTimeout(() => t?.classList.remove('hl'), 4000);
-    }, { once: true });
+  locate() {
+    const t = target();
+    if (!t) return;
+    t.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    t.classList.add('hl');
+    app.querySelector('.nudge')?.remove();
   },
   close() { dlg.close(); },
   open(k) {
@@ -462,11 +482,10 @@ const ACT = {
     go('complete');
     trail = [];
   },
-  send() { S.sent = true; go('history'); },
-  refresh() { S.paid = true; render(false); scrollTo(0, 0); },
-  finish() { run.end = Date.now(); saveRun(); go('finish'); },
+  finish() { S.done = true; run.end = Date.now(); saveRun(); go('finish'); trail = []; },
 };
 
+dlg.addEventListener('close', () => armStall());
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]');
   if (b) ACT[b.dataset.act](b.dataset.k, b);
@@ -481,6 +500,7 @@ app.addEventListener('input', e => {
     box.classList.remove('bad');
     box.querySelector('.err').textContent = '';
   }
+  armStall();
 });
 app.addEventListener('change', e => {
   if (e.target.name === 'pay') S.d.pay = e.target.value;
@@ -498,6 +518,10 @@ app.addEventListener('submit', e => {
   if (v) setRoad(v);
   else app.querySelector('.err').textContent = '주소가 비어 있어요. 우리 집 주소를 적어주세요.';
 });
+addEventListener('scroll', () => {
+  const hl = app.querySelector('.hl');
+  if (hl && isVisible(hl)) app.querySelector('.nudge')?.remove();
+}, { passive: true });
 addEventListener('popstate', () => {
   if (dlg.open) { dlg.close(); history.pushState(null, ''); return; }
   if (trail.length) back();
