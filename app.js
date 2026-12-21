@@ -82,7 +82,7 @@ function guideText() {
     addr: '다 적었어요. 맨 아래 ‘저장’을 눌러주세요.',
     list: !S.d.saved0 ? `‘${S.round === 1 ? '배송지 추가' : '신규 배송지 추가'}’를 눌러주세요.` : S.round === 1 && S.d.picked ? '맨 아래 ‘선택 완료’를 눌러주세요.' : '방금 넣은 주소를 눌러주세요.',
     search: '우리 집 도로 이름과 번호를 적어 찾고, 맞는 주소를 눌러주세요.',
-    complete: S.round > 1 ? '주문은 됐지만 돈은 아직 안 냈어요. 맨 위의 ‘은행 앱’을 눌러 보내주세요.' : '주문은 됐지만 돈은 아직 안 냈어요. ‘입금하러 가기’를 눌러주세요.',
+    complete: S.round > 1 ? '주문은 됐지만 돈은 아직 안 냈어요. ‘주문 상세 보기’를 눌러 돈 보낼 계좌를 확인해주세요.' : '주문은 됐지만 돈은 아직 안 냈어요. ‘입금하러 가기’를 눌러주세요.',
     bank: '받는 곳과 금액을 확인하고 ‘보내기’를 눌러주세요.',
     history: S.round > 1 ? (S.paid ? `‘${ROUNDS[S.round].paid}’로 바뀌었어요. 맨 위의 ‘마치기’를 눌러주세요.` : S.sent ? '쇼핑몰이 확인하는 데 시간이 걸려요. 다시 보내지 말고 맨 위의 ‘30분 뒤’를 눌러주세요.' : '돈을 아직 안 냈어요. 맨 위의 ‘은행 앱’을 눌러 보내주세요.')
       : S.paid ? '입금이 확인됐어요. ‘연습 마치기’를 눌러주세요.' : '확인에 시간이 걸려요. 다시 보내지 말고 ‘주문내역 다시 보기’를 눌러주세요.',
@@ -129,7 +129,7 @@ const bar = () => `<aside class="bar" aria-label="연습 안내"><b>연습 ${S.r
 const outside = () => S.round === 1 || !['complete', 'history'].includes(S.screen) ? ''
   : S.paid ? '<button data-act="finish" data-target>마치기</button>'
   : S.sent ? '<button data-act="refresh" data-target>30분 뒤</button>'
-  : '<button data-act="go" data-k="bank" data-target>은행 앱</button>';
+  : `<button data-act="bankapp" ${S.screen === 'history' ? 'data-target' : ''}>은행 앱</button>`;
 
 // ── 주문서 3종 ────────────────────────────────────────
 const CHEV = '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M15 4l-8 8 8 8" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
@@ -220,9 +220,8 @@ const DONE = () => `<header class="shop-head"><button data-act="back" aria-label
       <div class="row rule"><h3>주문번호</h3><span class="row">${orderNo()}<button class="small" data-act="none" data-k="주문번호가 복사되었습니다.">복사</button></span></div>
       <h3>주문상세</h3>
       <dl class="detail"><dt>주문상품</dt><dd>지주식 곱창돌김 100매(10매X10봉)</dd>
-        <dt>결제금액</dt><dd><b>${PRICE}</b><span class="until">${deadline()}까지</span>${S.round === 3 ? '<span class="saved-tip left">이번 주문으로 <b>10,000원</b> 아꼈어요!</span>' : ''}</dd>
-        <dt>입금계좌</dt><dd><span>${esc(S.d.bank)} ${ACCOUNTS[S.round]}</span><span>예금주 : ${ROUNDS[S.round].holder}</span><span class="sub tiny">결제금액과 입금금액이 동일해야 합니다.</span><span class="two">${COPY}${KAKAO()}</span></dd></dl>
-      <button class="wide" data-act="go" data-k="history">주문 상세 보기</button></section>
+        <dt>결제금액</dt><dd><b>${PRICE}</b><span class="until">${deadline()}까지</span>${S.round === 3 ? '<span class="saved-tip left">이번 주문으로 <b>10,000원</b> 아꼈어요!</span>' : ''}</dd></dl>
+      <button class="wide" data-act="go" data-k="history" data-target>주문 상세 보기</button></section>
     ${S.round === 3 ? `<section class="sec"><h3>지급 예정 혜택</h3><p class="sub">적립금 신청 후 다음 주문에 사용 가능해요</p>
       <button class="event" data-act="promo" data-k="event"><b>연말 선물</b> 특별한 경품 응모 ›</button><button class="more-goods" data-act="promo" data-k="event">추천 상품 보기 ⌄</button></section>` : ''}</main>`;
 const DETAIL = () => {
@@ -301,7 +300,7 @@ const SCREENS = {
       ${S.round < 3 ? `<button class="primary" data-act="start" data-k="${S.round + 1}">다음 쇼핑몰에서도 사보기</button>` : '<p class="warn">쇼핑몰 세 곳에서 모두 샀어요. 이제 진짜 앱에서도 이 순서를 찾아보세요.</p>'}
       <button class="wide" data-act="start" data-k="${S.round}">한 번 더 하기</button><button class="link" data-act="home">처음으로</button></main>`,
   log() {
-    const list = o => Object.entries(o).map(([k, n]) => `${STEPS[k]?.name || { card: '카드 할인', easy: '간편결제', point: '포인트', gift: '기프트카드', coupon: '할인/쿠폰', send: '간편송금', event: '이벤트 광고', list: '배송지목록', complete: '주문 완료', bank: '입금 화면', history: '주문내역', order: '결제하기 버튼', addr: '저장 버튼' }[k] || k} ${n}번`).join(', ') || '없음';
+    const list = o => Object.entries(o).map(([k, n]) => `${STEPS[k]?.name || { card: '카드 할인', easy: '간편결제', point: '포인트', gift: '기프트카드', coupon: '할인/쿠폰', send: '간편송금', account: '계좌 확인 전에 은행 앱', event: '이벤트 광고', list: '배송지목록', complete: '주문 완료', bank: '입금 화면', history: '주문내역', order: '결제하기 버튼', addr: '저장 버튼' }[k] || k} ${n}번`).join(', ') || '없음';
     const names = { order: '주문서', addr: '배송지 입력', list: '배송지목록', search: '주소 찾기', complete: '주문 완료', bank: '입금 화면', history: '주문내역' };
     const rows = readRuns().reverse();
     return `<main class="pad"><div><h1 tabindex="-1">연습 기록</h1><p class="sub">이 기기에만 저장돼요. 적으신 이름과 주소는 남기지 않아요.</p></div>
@@ -413,7 +412,13 @@ const ACT = {
     go('order');
     trail = ['home'];
   },
-  go(k) { go(k); },
+  go(k) { if (k === 'history') S.seen = true; go(k); },
+  // 계좌번호는 주문 상세에만 있다. 보지 않고 은행에 가면 보낼 곳을 모른다
+  bankapp() {
+    if (S.seen) return go('bank');
+    count('errors', 'account');
+    openDialog('계좌번호를 몰라 보낼 수 없어요', '<p>쇼핑몰에서 돈 보낼 계좌를 먼저 확인해주세요.</p>');
+  },
   back() { back(); },
   hint() {
     count('hints', nextStep() || S.screen);
