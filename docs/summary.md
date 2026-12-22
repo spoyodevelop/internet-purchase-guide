@@ -1,4 +1,4 @@
-# 홈쇼핑 주문 연습
+# 인터넷 주문 연습
 
 - 배포: https://internet-purchase-guide.vercel.app
 - 저장소: https://github.com/spoyodevelop/internet-purchase-guide
